@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tórt — ваш AI-ассистент на уроке</title>
+<meta name="description" content="Создавайте задания по ГОСО, печатайте лист с ответами. AI-ассистент для учителей Казахстана.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root,[data-theme="light"]{
+  --font-sans:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-display:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,'SF Mono',monospace;
+  --p:#5046e5;--p-d:#4338ca;--p-l:rgba(80,70,229,.1);--p-ring:rgba(80,70,229,.22);
+  --bg:#f7f8fc;--bg-grad:
+    radial-gradient(ellipse 120% 80% at 0% -20%,rgba(80,70,229,.09),transparent 55%),
+    radial-gradient(ellipse 80% 60% at 100% 0%,rgba(14,165,233,.06),transparent 50%),
+    #f7f8fc;
+  --card:#fff;--surf:#f0f2f8;--line:rgba(15,15,20,.08);--txt:#0c0c12;--mut:#5c6370;
+  --ok:#059669;--ok-l:rgba(5,150,105,.1);--err:#dc2626;
+  --shadow:0 0 0 1px rgba(15,15,20,.04),0 2px 4px rgba(15,15,20,.04),0 16px 48px rgba(15,15,20,.08);
+  --shadow-sm:0 0 0 1px rgba(15,15,20,.05),0 1px 3px rgba(15,15,20,.06);
+  --shadow-lg:0 0 0 1px rgba(15,15,20,.04),0 8px 24px rgba(15,15,20,.1),0 32px 64px rgba(15,15,20,.08);
+  --header-bg:rgba(255,255,255,.78);--radius:20px;--radius-sm:12px;--fs-scale:1;
+  --blur:saturate(180%) blur(20px);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+[data-theme="dark"]{
+  --p:#818cf8;--p-d:#6366f1;--p-l:rgba(129,140,248,.14);--p-ring:rgba(129,140,248,.28);
+  --bg:#08080c;--bg-grad:
+    radial-gradient(ellipse 100% 70% at 50% -15%,rgba(99,102,241,.16),transparent 60%),
+    radial-gradient(ellipse 60% 50% at 100% 50%,rgba(56,189,248,.05),transparent 50%),
+    #08080c;
+  --card:#111118;--surf:#18181f;--line:rgba(255,255,255,.08);--txt:#f2f2f7;--mut:#9494a8;
+  --ok:#34d399;--ok-l:rgba(52,211,153,.12);--err:#f87171;
+  --shadow:0 0 0 1px rgba(255,255,255,.06),0 4px 24px rgba(0,0,0,.45);
+  --shadow-sm:0 0 0 1px rgba(255,255,255,.06),0 2px 8px rgba(0,0,0,.35);
+  --shadow-lg:0 0 0 1px rgba(255,255,255,.08),0 16px 48px rgba(0,0,0,.55);
+  --header-bg:rgba(8,8,12,.82);
+}
+[data-theme="a11y"]{
+  --p:#0033cc;--p-d:#002299;--p-l:#dde8ff;--p-ring:rgba(0,51,204,.3);
+  --bg:#fff;--bg-grad:#fff;
+  --card:#fff;--surf:#f4f4f4;--line:#000;--txt:#000;--mut:#1a1a1a;
+  --ok:#005500;--ok-l:#e0ffe0;--err:#aa0000;
+  --shadow:none;--shadow-sm:none;--shadow-lg:none;
+  --header-bg:#fff;--fs-scale:1.18;
+}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{
+  font-family:var(--font-sans);
+  background:var(--bg-grad);background-color:var(--bg);color:var(--txt);
+  min-height:100vh;font-size:calc(15px * var(--fs-scale));line-height:1.6;
+  letter-spacing:-.01em;
+  transition:background .35s var(--ease),color .35s var(--ease);
+}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+a{color:var(--p);text-decoration:none;transition:opacity .15s}
+a:hover{opacity:.85}
+
+/* utility bar: theme + flags */
+.util-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:.45rem 1.25rem;border-bottom:1px solid var(--line);
+  background:var(--surf);flex-wrap:wrap;
+}
+.util-end{display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap}
+.prefs-row{display:flex;flex-direction:row;align-items:center;gap:8px;flex-shrink:0}
+.prefs-split{
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;width:100%;
+}
+.prefs-split .theme-switch{justify-self:start}
+.prefs-split .brand{justify-self:center;max-width:100%}
+.prefs-split .lang-flags{justify-self:end}
+.util-stack{display:flex;flex-direction:column;align-items:center;gap:6px;margin-left:auto;flex-shrink:0}
+.tools{display:flex;gap:5px;flex-wrap:wrap;align-content:flex-start}
+.tool{font-size:10px;font-weight:600;background:var(--ok-l);color:var(--ok);padding:4px 10px;border-radius:999px;letter-spacing:.03em;white-space:nowrap;border:1px solid rgba(5,150,105,.15)}
+#screen-app .app-top{
+  position:sticky;top:0;z-index:51;
+  background:var(--bg);
+}
+#screen-app header{
+  background:var(--header-bg);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+  border-bottom:1px solid var(--line);padding:.55rem 1.5rem .65rem;
+  display:flex;flex-direction:column;align-items:stretch;gap:10px;
+}
+.header-top{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+#screen-app header .brand{flex-shrink:0}
+#screen-app header .tools-center{
+  display:flex;justify-content:center;flex-wrap:wrap;row-gap:6px;width:100%;
+}
+.user-bar{
+  display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;
+  width:100%;padding:.5rem 1.5rem .65rem;background:var(--bg);
+}
+.util-bar.auth-bar{display:none}
+#screen-auth{min-height:100vh}
+.auth-card-prefs{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  margin-bottom:1.25rem;padding-bottom:1rem;border-bottom:1px solid var(--line);
+}
+.auth-card-prefs .theme-switch,.auth-card-prefs .lang-flags{
+  background:var(--bg);box-shadow:var(--shadow-sm);
+}
+.theme-switch,.lang-flags{display:flex;align-items:center;gap:3px;padding:3px;background:var(--surf);border:1px solid var(--line);border-radius:999px}
+.theme-btn,.flag-btn{
+  border:none;background:transparent;border-radius:999px;
+  width:32px;height:32px;display:flex;align-items:center;justify-content:center;
+  font-size:15px;line-height:1;transition:all .2s var(--ease);color:var(--txt);
+}
+[data-theme="a11y"] .theme-btn,[data-theme="a11y"] .flag-btn{width:40px;height:40px;border:1px solid transparent}
+.theme-btn:hover,.flag-btn:hover{background:var(--card);transform:scale(1.05)}
+.theme-btn.on,.flag-btn.on{background:var(--card);box-shadow:var(--shadow-sm),inset 0 0 0 1.5px var(--p)}
+.flag-btn .flag{font-size:18px;line-height:1;display:block}
+.flag-btn .code{font-size:9px;font-weight:700;letter-spacing:.04em;color:var(--mut);margin-top:1px}
+[data-theme="a11y"] .flag-btn.on{box-shadow:inset 0 0 0 3px var(--p);background:#fff}
+
+header{
+  background:var(--header-bg);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+  border-bottom:1px solid var(--line);padding:.65rem 1.25rem;
+  display:flex;align-items:center;gap:12px;position:sticky;top:var(--util-offset,0);z-index:50;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:22px;letter-spacing:-.02em}
+.brand.home-btn{border:none;background:transparent;font:inherit;color:inherit;padding:4px 8px;cursor:pointer;border-radius:var(--radius-sm);transition:background .2s var(--ease)}
+.brand.home-btn:hover{background:var(--surf)}
+.brand .mark{
+  width:36px;height:36px;border-radius:11px;
+  background:linear-gradient(145deg,var(--p),#7c3aed);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;
+  box-shadow:0 4px 14px var(--p-ring);font-family:var(--font-sans);
+}
+.header-end{display:flex;align-items:center;gap:8px;margin-left:auto}
+.usage{font-size:12px;color:var(--mut);padding:6px 12px;background:var(--surf);border-radius:20px;border:1px solid var(--line)}
+.badge-plan{font-size:10px;font-weight:700;padding:5px 12px;border-radius:999px;background:var(--p-l);color:var(--p);text-transform:uppercase;letter-spacing:.06em;border:1px solid var(--p-ring)}
+.badge-plan.pro{background:linear-gradient(135deg,#fef3c7,#fde68a);color:#92400e;border-color:rgba(146,64,14,.2)}
+.acct{position:relative}
+.acct .av{
+  width:36px;height:36px;border-radius:50%;background:var(--p-l);color:var(--p);
+  border:1.5px solid var(--line);font-weight:700;font-size:13px;transition:all .2s var(--ease);
+}
+.acct .av:hover{border-color:var(--p);box-shadow:0 0 0 3px var(--p-ring)}
+.menu{
+  position:absolute;right:0;top:44px;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--radius-sm);box-shadow:var(--shadow-lg);min-width:210px;padding:6px;display:none;z-index:100;
+}
+.menu.show{display:block;animation:menuIn .2s var(--ease)}
+@keyframes menuIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+.menu .mi{padding:10px 14px;border-radius:9px;font-size:14px;font-weight:500;cursor:pointer;transition:background .15s}
+.menu .mi:hover{background:var(--surf)}
+.menu .uemail{padding:9px 13px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line);margin-bottom:4px}
+
+.wrap{max-width:960px;margin:2rem auto;padding:0 1.5rem}
+.auth-wrap{max-width:720px;margin:2.5rem auto 4rem;padding:0 1.5rem}
+.auth-card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:1.25rem 2.25rem 2.5rem;box-shadow:var(--shadow-lg);
+}
+.auth-card .logo-big{text-align:center;margin-bottom:1.75rem}
+.auth-card .mark{
+  width:60px;height:60px;border-radius:18px;
+  background:linear-gradient(145deg,var(--p),#7c3aed);
+  display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:32px;
+  box-shadow:0 12px 32px var(--p-ring);
+}
+.auth-card h1{text-align:center;font-family:var(--font-display);font-size:2.25rem;font-weight:700;margin-bottom:8px;letter-spacing:-.03em}
+.auth-card .sub{
+  text-align:center;font-family:var(--font-display);font-size:1.3rem;font-weight:700;
+  color:var(--txt);margin-bottom:.5rem;line-height:1.35;letter-spacing:-.025em;
+}
+.auth-lead{
+  text-align:center;font-size:13px;font-weight:500;color:var(--mut);line-height:1.55;
+  margin-bottom:1.5rem;max-width:20em;margin-left:auto;margin-right:auto;letter-spacing:.01em;
+}
+.stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:1.5rem 0}
+.stat-card{
+  text-align:center;padding:1rem .75rem;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--radius-sm);box-shadow:var(--shadow-sm);
+}
+.stat-card .val{font-family:var(--font-display);font-size:1.45rem;font-weight:800;color:var(--p);letter-spacing:-.03em;line-height:1.1}
+.stat-card .lbl{font-size:11px;color:var(--mut);margin-top:6px;font-weight:600;line-height:1.35}
+.how-section{margin:1.5rem 0 1rem}
+.how-section h3{
+  font-family:var(--font-display);font-size:1.05rem;font-weight:700;text-align:center;
+  margin-bottom:.85rem;letter-spacing:-.02em;color:var(--txt);
+}
+.how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.how-step{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);
+  padding:1rem .9rem;box-shadow:var(--shadow-sm);
+}
+.how-step .num{
+  width:26px;height:26px;border-radius:50%;background:var(--p-l);color:var(--p);
+  font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:8px;
+  border:1px solid var(--p-ring);
+}
+.how-step .t{font-size:13px;font-weight:700;margin-bottom:5px;line-height:1.35;letter-spacing:-.01em}
+.how-step .d{font-size:12px;color:var(--mut);line-height:1.45}
+.site-foot{
+  text-align:center;padding:1.25rem 0 2rem;font-size:11px;color:var(--mut);line-height:1.65;
+  border-top:1px solid var(--line);margin-top:1rem;
+}
+.site-foot .rights{font-weight:600;color:var(--txt);font-size:12px}
+.auth-tabs{display:flex;gap:4px;margin-bottom:1.5rem;background:var(--surf);padding:4px;border-radius:var(--radius-sm);border:1px solid var(--line)}
+.auth-tabs button{flex:1;padding:10px;border:none;background:transparent;border-radius:10px;font-size:14px;font-weight:500;color:var(--mut);transition:all .2s var(--ease)}
+.auth-tabs button.on{background:var(--card);color:var(--txt);box-shadow:var(--shadow-sm);font-weight:600}
+.inp{
+  width:100%;padding:13px 16px;border:1px solid var(--line);border-radius:var(--radius-sm);
+  font-size:calc(14px * var(--fs-scale));margin-bottom:12px;outline:none;
+  background:var(--surf);color:var(--txt);transition:border-color .2s,box-shadow .2s;
+}
+.inp:focus{border-color:var(--p);box-shadow:0 0 0 4px var(--p-ring)}
+.btn-main{
+  width:100%;padding:14px;background:var(--p);color:#fff;border:none;
+  border-radius:var(--radius-sm);font-size:15px;font-weight:600;
+  box-shadow:0 1px 2px rgba(0,0,0,.08),0 4px 16px var(--p-ring);transition:all .2s var(--ease);
+}
+.btn-main:hover:not(:disabled){background:var(--p-d);transform:translateY(-1px);box-shadow:0 6px 24px var(--p-ring)}
+.btn-main:active:not(:disabled){transform:translateY(0)}
+.btn-main:disabled{background:var(--mut);box-shadow:none;opacity:.55}
+.err{color:var(--err);font-size:13px;margin-bottom:10px;min-height:18px;font-weight:500}
+.auth-foot{text-align:center;font-size:12px;color:var(--mut);margin-top:1.5rem}
+.admin-link{text-align:center;margin-top:14px}
+.admin-link a{font-size:11px;color:var(--mut);text-decoration:none}
+.admin-link a:hover{color:var(--p)}
+
+.steps{
+  display:flex;gap:4px;margin-bottom:1.75rem;flex-wrap:wrap;
+  padding:5px;background:var(--card);border-radius:999px;border:1px solid var(--line);
+  box-shadow:var(--shadow-sm);
+}
+.pill{
+  font-size:12px;font-weight:600;padding:8px 16px;border-radius:999px;
+  background:transparent;color:var(--mut);transition:all .25s var(--ease);white-space:nowrap;
+}
+.pill.active{background:var(--p);color:#fff;box-shadow:0 2px 12px var(--p-ring)}
+.pill.done{background:var(--ok-l);color:var(--ok);cursor:pointer;border:1px solid rgba(5,150,105,.15)}
+.pill.done:hover{filter:brightness(1.04)}
+
+.sector-bar{margin-bottom:1.25rem;padding:1.1rem 1.2rem;background:var(--surf);border:1px solid var(--line);border-radius:var(--radius-sm)}
+.sector-label{font-size:13px;font-weight:600;margin-bottom:10px;color:var(--txt);letter-spacing:-.01em}
+.sector-switch{display:flex;gap:8px;flex-wrap:wrap}
+.sector-bar-inline{margin-bottom:1rem;padding:.9rem 1rem}
+.sector-btn{
+  flex:1;min-width:140px;padding:12px 16px;border:1.5px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--card);font-size:13px;font-weight:600;color:var(--mut);cursor:pointer;
+  transition:all .2s var(--ease);
+}
+.sector-btn:hover{border-color:var(--p);color:var(--p);background:var(--p-l)}
+.sector-btn.on{border-color:var(--p);background:var(--p-l);color:var(--p);box-shadow:0 0 0 3px var(--p-ring)}
+.sector-hint{margin-top:8px;margin-bottom:0;font-size:12px;line-height:1.5}
+
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:2rem;margin-bottom:1.25rem;box-shadow:var(--shadow);
+  animation:cardIn .4s var(--ease) both;
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card h2{font-family:var(--font-display);font-size:1.65rem;font-weight:700;margin-bottom:8px;letter-spacing:-.025em;line-height:1.25}
+.card .hint{font-size:14px;color:var(--mut);margin-bottom:1.5rem;line-height:1.6}
+.grid{display:grid;gap:10px}
+.grid.cols{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}
+#class-groups{display:flex;flex-direction:column;gap:2px}
+#class-groups .grp-label{
+  font-size:12px;color:var(--mut);margin:16px 0 8px;font-weight:600;letter-spacing:.02em;
+}
+#class-groups .grp-label:first-child{margin-top:0}
+#class-groups .grid.cols{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+[data-theme="a11y"] .opt{min-height:52px;border-width:2px}
+.opt{
+  padding:14px 16px;border:1.5px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--card);font-size:calc(14px * var(--fs-scale));
+  display:flex;align-items:center;gap:12px;cursor:pointer;
+  transition:all .2s var(--ease);
+}
+.opt:hover{border-color:var(--p);background:var(--p-l);transform:translateY(-2px);box-shadow:var(--shadow-sm)}
+.opt.sel{border-color:var(--p);background:var(--p-l);box-shadow:inset 0 0 0 1px var(--p),0 0 0 3px var(--p-ring)}
+.opt .ic{font-size:22px;flex-shrink:0;line-height:1}
+.opt .lbl{font-weight:600;letter-spacing:-.01em}
+.opt .s{font-size:11px;color:var(--mut);display:block;margin-top:3px;font-weight:500}
+.back{
+  margin-top:1.5rem;padding:10px 20px;border:1px solid var(--line);
+  background:var(--card);border-radius:var(--radius-sm);font-size:13px;color:var(--mut);font-weight:600;
+  transition:all .2s var(--ease);
+}
+.back:hover{border-color:var(--p);color:var(--p);background:var(--p-l)}
+.row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:1rem}
+.field{flex:1;min-width:130px}
+.field label{display:block;font-size:11px;color:var(--mut);margin-bottom:7px;font-weight:700;text-transform:uppercase;letter-spacing:.07em}
+.field input,.field select{
+  width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:var(--radius-sm);
+  font-size:calc(14px * var(--fs-scale));background:var(--surf);color:var(--txt);outline:none;
+  transition:border-color .2s,box-shadow .2s;font-family:inherit;
+}
+.field input:focus,.field select:focus{border-color:var(--p);box-shadow:0 0 0 4px var(--p-ring)}
+.toggle-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1rem}
+.toggle{
+  padding:10px 18px;border:1.5px solid var(--line);border-radius:var(--radius-sm);
+  font-size:13px;font-weight:600;background:var(--card);color:var(--txt);transition:all .2s var(--ease);
+}
+.toggle.on{background:var(--p);color:#fff;border-color:var(--p);box-shadow:0 2px 10px var(--p-ring)}
+textarea{
+  width:100%;min-height:88px;padding:13px 16px;border:1px solid var(--line);
+  border-radius:var(--radius-sm);font-size:calc(14px * var(--fs-scale));font-family:inherit;
+  resize:vertical;background:var(--surf);color:var(--txt);outline:none;line-height:1.55;
+  transition:border-color .2s,box-shadow .2s;
+}
+textarea:focus{border-color:var(--p);box-shadow:0 0 0 4px var(--p-ring)}
+.tool-box{border:1px dashed var(--line);border-radius:var(--radius-sm);padding:1.15rem;background:var(--surf);margin-bottom:1rem}
+.tool-box .t{font-size:13px;color:var(--mut);margin-bottom:10px;font-weight:600}
+.tool-box .r2{display:flex;gap:8px;flex-wrap:wrap}
+.tool-box input,.tool-box input[type=file]{
+  flex:1;min-width:140px;padding:10px 14px;border:1px solid var(--line);
+  border-radius:10px;font-size:13px;background:var(--card);color:var(--txt);font-family:inherit;
+}
+.tool-box button{padding:10px 18px;color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:600;transition:opacity .15s}
+.tool-box button:hover{opacity:.92}
+.b-ocr{background:var(--ok)}.b-mic{background:#e11d48}
+.b-mic.rec{animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.6}}
+.small-note{font-size:12px;margin-top:8px;color:var(--mut);line-height:1.5}
+.gen-btn{
+  margin-top:.75rem;width:100%;padding:16px;background:var(--p);color:#fff;border:none;
+  border-radius:var(--radius-sm);font-size:16px;font-weight:700;letter-spacing:-.01em;
+  box-shadow:0 4px 20px var(--p-ring);transition:all .2s var(--ease);
+}
+.gen-btn:hover:not(:disabled){background:var(--p-d);transform:translateY(-2px);box-shadow:0 8px 28px var(--p-ring)}
+.gen-btn:disabled{opacity:.5;transform:none;box-shadow:none;background:var(--mut)}
+.result-head{
+  display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.25rem;
+  flex-wrap:wrap;gap:12px;position:sticky;top:var(--header-offset,56px);z-index:45;
+  background:var(--header-bg);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+  padding:.75rem 0 1rem;box-shadow:0 1px 0 var(--line);border-radius:0;
+}
+.result-head h2{font-family:var(--font-display);font-size:1.5rem;font-weight:700;letter-spacing:-.02em}
+.ra{display:flex;gap:8px;flex-wrap:wrap;position:relative;z-index:1}
+.btn-sm{
+  padding:8px 14px;border:1px solid var(--line);background:var(--card);
+  border-radius:10px;font-size:13px;font-weight:600;color:var(--txt);
+  transition:all .2s var(--ease);
+}
+.btn-sm:hover{border-color:var(--p);background:var(--p-l);transform:translateY(-1px)}
+.btn-sm.pri{background:var(--p);color:#fff;border-color:transparent;box-shadow:0 2px 8px var(--p-ring)}
+.btn-sm.pri:hover{background:var(--p-d);filter:none}
+.sheet-label{font-size:11px;font-weight:700;color:var(--mut);margin:1.25rem 0 .6rem;text-transform:uppercase;letter-spacing:.08em}
+.sheet-part{
+  font-family:var(--font-mono);font-size:calc(13.5px * var(--fs-scale));
+  line-height:2;white-space:pre-wrap;border:1px solid var(--line);
+  border-radius:var(--radius-sm);padding:1.75rem;background:var(--surf);color:var(--txt);
+}
+[data-theme="a11y"] .sheet-part{font-size:calc(16px * var(--fs-scale));line-height:2.3;border-width:2px}
+.sheet-answers{background:var(--card)}
+#variants-print{display:none}
+.variant-sheet{margin:0;white-space:pre-wrap;font-family:var(--font-mono);font-size:calc(13.5px * var(--fs-scale));line-height:2}
+.cursor::after{content:'|';color:var(--p);animation:blink 1s steps(2) infinite}
+@keyframes blink{0%,50%{opacity:1}50%,100%{opacity:0}}
+.plan button{width:100%;padding:12px;border-radius:var(--radius-sm);font-size:14px;font-weight:600;border:1px solid var(--p);margin-top:auto;transition:all .2s var(--ease)}
+.plan .b-fill{background:var(--p);color:#fff;border:none;box-shadow:0 4px 16px var(--p-ring)}
+.plan .b-fill:hover{background:var(--p-d)}
+.plan .b-out{background:var(--card);color:var(--p)}
+.plan .b-out:hover{background:var(--p-l)}
+.plan .b-cur{background:var(--surf);color:var(--mut);border:1px solid var(--line)}
+.pricing-hero{
+  text-align:center;margin-bottom:2rem;padding:2rem 1.5rem;border-radius:var(--radius);
+  background:linear-gradient(135deg,var(--p-l),transparent 65%);border:1px solid var(--line);
+}
+.pricing-hero h2{
+  font-family:var(--font-display);font-size:clamp(1.75rem,4vw,2.25rem);
+  font-weight:700;margin-bottom:10px;border:none;padding:0;letter-spacing:-.03em;
+}
+.pricing-hero p{color:var(--mut);font-size:15px;max-width:36em;margin:0 auto;line-height:1.6}
+.pricing-demo{
+  display:inline-flex;align-items:center;gap:6px;margin-top:14px;padding:7px 14px;
+  border-radius:999px;background:var(--p-l);color:var(--p);font-size:12px;font-weight:600;border:1px solid var(--p-ring);
+}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;margin-bottom:1.5rem}
+.plan{
+  position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:1.75rem 1.5rem;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;
+  transition:all .25s var(--ease);
+}
+.plan:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.plan.feat{border-color:var(--p);box-shadow:0 0 0 1px var(--p),var(--shadow-lg)}
+.plan-badge{
+  position:absolute;top:14px;right:14px;font-size:10px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.05em;padding:4px 9px;border-radius:6px;background:var(--p);color:#fff;
+}
+.plan-badge.demo{background:linear-gradient(135deg,#f59e0b,#d97706)}
+.plan-price{font-size:2rem;font-weight:800;margin:6px 0 4px;color:var(--txt);letter-spacing:-.03em}
+.plan-price small{font-size:14px;font-weight:500;color:var(--mut)}
+.plan ul{list-style:none;margin:16px 0 20px;padding:0;flex:1}
+.plan li{font-size:13px;color:var(--mut);padding:7px 0 7px 24px;position:relative;line-height:1.5}
+.plan li::before{content:'✓';position:absolute;left:0;color:var(--p);font-weight:700}
+.plan li.off{opacity:.4}
+.plan li.off::before{content:'—';color:var(--mut)}
+.plan h3{font-family:var(--font-display);font-size:1.35rem;font-weight:700;letter-spacing:-.02em}
+.plan-note{font-size:12px;color:var(--mut);margin-top:10px;text-align:center;line-height:1.55}
+.pricing-compare{margin-top:12px;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden}
+.pricing-compare table{width:100%;border-collapse:collapse;font-size:13px}
+.pricing-compare th,.pricing-compare td{padding:12px 14px;text-align:center;border-bottom:1px solid var(--line)}
+.pricing-compare th{background:var(--surf);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.pricing-compare td:first-child,.pricing-compare th:first-child{text-align:left;color:var(--txt)}
+.pay-modal .demo-strip{
+  margin:0 0 14px;padding:12px 14px;border-radius:var(--radius-sm);
+  background:linear-gradient(135deg,rgba(245,158,11,.12),var(--p-l));
+  border:1px dashed rgba(245,158,11,.4);font-size:13px;line-height:1.5;
+}
+.hist-item{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);
+  padding:14px 18px;margin-bottom:10px;display:flex;justify-content:space-between;
+  cursor:pointer;transition:all .2s var(--ease);
+}
+.hist-item:hover{border-color:var(--p);box-shadow:var(--shadow-sm);transform:translateX(2px)}
+.modal-bg{
+  position:fixed;inset:0;background:rgba(8,8,12,.6);backdrop-filter:blur(8px);
+  display:none;align-items:center;justify-content:center;z-index:200;padding:1rem;
+}
+.modal-bg.show{display:flex;animation:fadeIn .2s var(--ease)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:2rem;max-width:400px;width:100%;text-align:center;box-shadow:var(--shadow-lg);
+  animation:modalUp .3s var(--ease);
+}
+@keyframes modalUp{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.modal h3{font-family:var(--font-display);font-size:1.5rem;font-weight:700;margin-bottom:.5rem}
+.hidden{display:none!important}
+.nav-tabs{display:flex;gap:8px;margin-bottom:1.25rem}
+.nav-tabs button{
+  padding:10px 18px;border:1px solid var(--line);background:var(--card);
+  border-radius:var(--radius-sm);font-size:14px;color:var(--mut);font-weight:600;
+  transition:all .2s var(--ease);
+}
+.nav-tabs button:hover{border-color:var(--p);color:var(--p);background:var(--p-l)}
+@media(max-width:768px){
+  .auth-card{padding:1rem 1.25rem 2rem}
+  .auth-card-prefs{margin-bottom:1rem;padding-bottom:.85rem}
+  .stats-bar{grid-template-columns:repeat(2,1fr)}
+  .how-grid{grid-template-columns:1fr}
+}
+@media(max-width:900px){
+  #screen-app header .tools-center .tool{font-size:9px;padding:3px 7px}
+}
+@media(max-width:768px){
+  #screen-app header{padding:.5rem .75rem .55rem;gap:8px}
+  .user-bar{padding:.45rem .75rem .55rem;gap:8px}
+  .usage{display:none}
+  .steps{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .steps::-webkit-scrollbar{display:none}
+  .pill{flex-shrink:0}
+  .grid.cols{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+  #class-groups .grid.cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .card{padding:1.25rem}
+  .wrap{margin-top:1rem}
+  .result-head{top:var(--header-offset,88px)}
+  .gen-btn{padding:14px;font-size:15px}
+  .tool-box .r2{flex-direction:column}
+  .tool-box .r2 input,.tool-box .r2 button{width:100%}
+  .ra{gap:6px}
+  .btn-sm{padding:7px 11px;font-size:12px}
+}
+@media(max-width:640px){
+  .wrap{padding:0 1rem}
+  .badge-plan{font-size:10px;padding:4px 9px}
+  .brand{font-size:16px}
+  .brand .mark{width:30px;height:30px;font-size:15px}
+}
+@media(max-width:400px){
+  .auth-card-prefs{gap:8px}
+  .theme-btn,.flag-btn{width:30px;height:30px;font-size:14px}
+  .flag-btn .flag{font-size:16px}
+}
+@media print{
+  header,.steps,.result-head,.back,.nav-tabs,.admin-link,.util-bar,#app-top,.wrap>.card:not(#card-result),.stats-bar,.how-section,.site-foot{display:none!important}
+  #card-result{display:block!important;border:none;padding:0;margin:0;box-shadow:none}
+  .sheet-part{border:none;padding:0;font-size:13px;background:#fff;color:#000}
+  .no-print{display:none!important}
+  body{background:#fff!important;color:#000!important}
+  body.print-all .sheet-answers{page-break-before:always;break-before:page}
+  body.print-answers-only .sheet-answers,body.print-questions-only .sheet-answers{page-break-before:auto!important;break-before:auto!important}
+  body.print-variants-mode #lbl-q,body.print-variants-mode #sheet-questions,body.print-variants-mode #answers-block{display:none!important}
+  body.print-variants-mode #variants-print{display:block!important}
+  body.print-variant-each .variant-block{page-break-after:always;break-after:page}
+  body.print-variant-each .variant-block:last-child{page-break-after:auto;break-after:auto}
+}
+</style>
+</head>
+<body>
+
+<div id="screen-auth">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-card-prefs" id="util-auth">
+        <div class="theme-switch" role="group" aria-label="Theme">
+          <button type="button" class="theme-btn on" data-theme="light" onclick="setTheme('light')" data-i18n-title="theme_light" title="Светлая">☀️</button>
+          <button type="button" class="theme-btn" data-theme="dark" onclick="setTheme('dark')" data-i18n-title="theme_dark" title="Тёмная">🌙</button>
+          <button type="button" class="theme-btn" data-theme="a11y" onclick="setTheme('a11y')" data-i18n-title="theme_a11y" title="Для слабовидящих">👁</button>
+        </div>
+        <div class="lang-flags" role="group" aria-label="Language">
+          <button type="button" class="flag-btn" data-l="kz" onclick="setLang('kz')" title="Қазақша"><span class="flag">🇰🇿</span></button>
+          <button type="button" class="flag-btn on" data-l="ru" onclick="setLang('ru')" title="Русский"><span class="flag">🇷🇺</span></button>
+          <button type="button" class="flag-btn" data-l="en" onclick="setLang('en')" title="English"><span class="flag">🇬🇧</span></button>
+        </div>
+      </div>
+      <div class="logo-big"><span class="mark">🧮</span></div>
+      <h1>Tórt</h1>
+      <p class="sub" data-i18n="auth_sub">Ваш AI-ассистент на уроке</p>
+      <p class="auth-lead" data-i18n="auth_lead">Создавайте. Печатайте. Проводите урок.</p>
+      <div class="auth-tabs">
+        <button id="tab-login" class="on" onclick="switchAuth('login')" data-i18n="auth_login">Вход</button>
+        <button id="tab-reg" onclick="switchAuth('reg')" data-i18n="auth_reg">Регистрация</button>
+      </div>
+      <div class="err" id="auth-err"></div>
+      <input class="inp" id="au-name" data-i18n-ph="ph_name" placeholder="Ваше имя" style="display:none">
+      <input class="inp" id="au-email" type="email" data-i18n-ph="ph_email" placeholder="Email">
+      <input class="inp" id="au-pass" type="password" data-i18n-ph="ph_pass" placeholder="Пароль">
+      <button class="btn-main" id="au-btn" onclick="doAuth()" data-i18n="btn_login">Войти</button>
+      <div class="auth-foot" data-i18n="auth_foot">AlemPlus Hackathon 2026</div>
+      <div class="admin-link"><a href="#" onclick="adminReset();return false" data-i18n="admin_reset">🗑 Сброс всех аккаунтов (демо)</a></div>
+    </div>
+    <div class="stats-bar">
+      <div class="stat-card"><div class="val">1–11</div><div class="lbl" data-i18n="stat_lbl_classes">классов</div></div>
+      <div class="stat-card"><div class="val">15+</div><div class="lbl" data-i18n="stat_lbl_subjects">предметов</div></div>
+      <div class="stat-card"><div class="val">2</div><div class="lbl" data-i18n="stat_lbl_sectors">сектора класса</div></div>
+      <div class="stat-card"><div class="val">3</div><div class="lbl" data-i18n="stat_lbl_langs">языка интерфейса</div></div>
+    </div>
+    <div class="how-section">
+      <h3 data-i18n="how_title">Как это работает</h3>
+      <div class="how-grid">
+        <div class="how-step"><div class="num">1</div><div class="t" data-i18n="how_s1_t">Выберите класс и предмет</div><div class="d" data-i18n="how_s1_d">1–11 класс, казахский и русский сектор, все предметы по программе</div></div>
+        <div class="how-step"><div class="num">2</div><div class="t" data-i18n="how_s2_t">Настройте тренажёр</div><div class="d" data-i18n="how_s2_d">Тип работы, сложность, варианты, OCR и голосовой ввод</div></div>
+        <div class="how-step"><div class="num">3</div><div class="t" data-i18n="how_s3_t">Печатайте или копируйте</div><div class="d" data-i18n="how_s3_d">Готовый лист заданий и ответов — в PDF одним кликом</div></div>
+      </div>
+    </div>
+    <div class="site-foot">
+      <div class="rights" data-i18n="site_rights">© 2026 Tórt. Все права защищены.</div>
+      <span data-i18n="site_note">AlemPlus Hackathon 2026 · для учителей Казахстана</span>
+    </div>
+  </div>
+</div>
+
+<div id="screen-app" class="hidden">
+  <div class="app-top" id="app-top">
+  <header id="app-header">
+    <div class="header-top prefs-split">
+      <div class="theme-switch" role="group" aria-label="Theme">
+        <button type="button" class="theme-btn on" data-theme="light" onclick="setTheme('light')" data-i18n-title="theme_light" title="Светлая">☀️</button>
+        <button type="button" class="theme-btn" data-theme="dark" onclick="setTheme('dark')" data-i18n-title="theme_dark" title="Тёмная">🌙</button>
+        <button type="button" class="theme-btn" data-theme="a11y" onclick="setTheme('a11y')" data-i18n-title="theme_a11y" title="Для слабовидящих">👁</button>
+      </div>
+      <button type="button" class="brand home-btn" onclick="goHome()" data-i18n-title="btn_home" title="На главную"><span class="mark">🧮</span> Tórt</button>
+      <div class="lang-flags" role="group" aria-label="Language">
+        <button type="button" class="flag-btn" data-l="kz" onclick="setLang('kz')" title="Қазақша"><span class="flag">🇰🇿</span></button>
+        <button type="button" class="flag-btn on" data-l="ru" onclick="setLang('ru')" title="Русский"><span class="flag">🇷🇺</span></button>
+        <button type="button" class="flag-btn" data-l="en" onclick="setLang('en')" title="English"><span class="flag">🇬🇧</span></button>
+      </div>
+    </div>
+    <div class="tools tools-center" id="header-tools" aria-label="Stack">
+      <span class="tool">AlemLLM</span><span class="tool">KazLLM</span><span class="tool">OCR</span><span class="tool">Voice</span><span class="tool">PostgreSQL</span>
+    </div>
+  </header>
+  <div class="user-bar" id="user-bar">
+    <span class="usage" id="usage"></span>
+    <span class="badge-plan" id="plan-badge">Free</span>
+    <div class="acct">
+      <button class="av" id="av" onclick="toggleMenu()">U</button>
+      <div class="menu" id="menu">
+        <div class="uemail" id="menu-email"></div>
+        <div class="mi" onclick="showView('app')" data-i18n="menu_gen">🧮 Генератор</div>
+        <div class="mi" onclick="showView('history')" data-i18n="menu_hist">📜 История</div>
+        <div class="mi" onclick="showView('pricing')" data-i18n="menu_price">💎 Тарифы</div>
+        <div class="mi" onclick="logout()" data-i18n="menu_out">🚪 Выйти</div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <div class="wrap">
+    <div id="view-app">
+      <div class="steps" id="steps"></div>
+      <div class="card" id="card-class">
+        <h2 data-i18n="s1_title">Шаг 1. Выберите класс</h2>
+        <p class="hint" data-i18n="s1_hint">Все задания соответствуют программе ГОСО РК</p>
+        <div class="sector-bar" id="sector-bar">
+          <div class="sector-label" data-i18n="sector_label">Язык обучения класса</div>
+          <div class="sector-switch">
+            <button type="button" class="sector-btn on" data-sector="kz" onclick="setSector('kz')" data-i18n="sector_kz">🇰🇿 Казахский класс</button>
+            <button type="button" class="sector-btn" data-sector="ru" onclick="setSector('ru')" data-i18n="sector_ru">🇷🇺 Русский класс</button>
+          </div>
+          <p class="hint sector-hint" id="sector-hint">Қазақ тілі и Орыс тілі — отдельными предметами</p>
+        </div>
+        <div id="class-groups"></div>
+      </div>
+      <div class="card hidden" id="card-subject">
+        <h2 data-i18n="s2_title">Шаг 2. Выберите предмет</h2>
+        <div class="sector-bar sector-bar-inline" id="sector-bar-2">
+          <div class="sector-label" data-i18n="sector_label">Язык обучения класса</div>
+          <div class="sector-switch">
+            <button type="button" class="sector-btn" data-sector="kz" onclick="setSector('kz')" data-i18n="sector_kz">🇰🇿 Казахский класс</button>
+            <button type="button" class="sector-btn" data-sector="ru" onclick="setSector('ru')" data-i18n="sector_ru">🇷🇺 Русский класс</button>
+          </div>
+          <p class="hint sector-hint" id="sector-hint-2"></p>
+        </div>
+        <p class="hint" id="subject-hint"></p>
+        <div class="grid cols" id="subject-grid"></div>
+        <button class="back" onclick="goStep(1)" data-i18n="back">← Назад</button>
+      </div>
+      <div class="card hidden" id="card-section">
+        <h2 data-i18n="s3_title">Шаг 3. Выберите раздел</h2>
+        <p class="hint" id="section-hint"></p>
+        <div class="grid" id="section-grid"></div>
+        <button class="back" onclick="goStep(2)" data-i18n="back">← Назад</button>
+      </div>
+      <div class="card hidden" id="card-topic">
+        <h2 data-i18n="s4_title">Шаг 4. Выберите тему</h2>
+        <p class="hint" id="topic-hint"></p>
+        <div class="grid" id="topic-grid"></div>
+        <button class="back" onclick="goStep(3)" data-i18n="back">← Назад</button>
+      </div>
+      <div class="card hidden" id="card-type">
+        <h2 data-i18n="s5_title">Шаг 5. Тип работы</h2>
+        <p class="hint" id="type-hint"></p>
+        <div class="tool-box">
+          <div class="t" data-i18n="ocr_label">📷 OCR: фото учебника</div>
+          <div class="r2"><input id="ocr-url" data-i18n-ph="ocr_ph" placeholder="https://…"><button class="b-ocr" onclick="runOCR()" data-i18n="ocr_btn">Распознать</button></div>
+          <div class="r2" style="margin-top:8px">
+            <input type="file" id="ocr-file" accept="image/jpeg,image/png,application/pdf,.pdf,image/*" style="flex:1;font-size:13px" onchange="runOCRFile(this)">
+          </div>
+          <div class="small-note" style="color:var(--mut);font-size:11px;margin-top:4px" data-i18n="ocr_hint">Ссылка на учебник (okulyk.kz), PDF, фото JPG/PNG — или файл с компьютера</div>
+          <div class="small-note" id="ocr-result"></div>
+        </div>
+        <div style="font-size:13px;color:var(--mut);margin-bottom:8px;font-weight:500;" data-i18n="type_label">Тип работы:</div>
+        <div class="grid cols" id="type-grid" style="margin-bottom:1.25rem;"></div>
+        <div class="row">
+          <div class="field"><label data-i18n="lbl_count">Количество</label><input type="number" id="count" value="10" min="3" max="40"></div>
+          <div class="field"><label data-i18n="lbl_diff">Сложность</label>
+            <select id="difficulty">
+              <option value="лёгкий" data-i18n="diff_easy">Лёгкий</option>
+              <option value="средний" selected data-i18n="diff_mid">Средний</option>
+              <option value="сложный" data-i18n="diff_hard">Сложный</option>
+              <option value="на повышение сложности" data-i18n="diff_up">На повышение</option>
+            </select>
+          </div>
+          <div class="field"><label data-i18n="lbl_var">Вариантов</label>
+            <select id="variants"><option value="1">1</option><option value="2">2</option><option value="4">4</option></select>
+          </div>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle on" id="t-answers" onclick="this.classList.toggle('on')" data-i18n="tog_ans">📋 Лист ответов</div>
+          <div class="toggle" id="t-diff" onclick="this.classList.toggle('on')" data-i18n="tog_diff">📊 Дифференцированный</div>
+        </div>
+        <div class="field"><label data-i18n="lbl_extra">Дополнительно</label>
+          <textarea id="extra" data-i18n-ph="extra_ph" placeholder="Пожелания…"></textarea>
+        </div>
+        <div class="tool-box">
+          <div class="t" data-i18n="mic_label">🎤 Голосовой ввод</div>
+          <button class="b-mic" id="mic-btn" onclick="toggleMic()" data-i18n="mic_btn">🎤 Записать</button>
+          <span class="small-note" id="mic-status"></span>
+        </div>
+        <button class="gen-btn" id="genBtn" onclick="generate()" data-i18n="gen_btn">⚡ Сгенерировать</button>
+        <button class="back" onclick="goStep(4)" data-i18n="back">← Назад</button>
+      </div>
+      <div class="card hidden" id="card-result">
+        <div class="result-head">
+          <h2 data-i18n="res_title">📄 Готовый тренажёр</h2>
+          <div class="ra">
+            <button class="btn-sm" onclick="copySheet()" data-i18n="btn_copy">📋 Копировать</button>
+            <button class="btn-sm pri" onclick="printPart('all')" data-i18n="btn_pdf_all">🖨️ PDF всё</button>
+            <button class="btn-sm" onclick="printPart('questions')" data-i18n="btn_pdf_q">🖨️ PDF задания</button>
+            <button class="btn-sm" onclick="printPart('answers')" data-i18n="btn_pdf_a">🖨️ PDF ответы</button>
+            <button class="btn-sm" onclick="showView('app');goStep(5)" data-i18n="btn_edit">↻ Изменить</button>
+            <button class="btn-sm hidden" id="btn-var-each" onclick="printVariants('each')" data-i18n="btn_pdf_var_each">🖨️ Каждый вариант на листе</button>
+            <button class="btn-sm hidden" id="btn-var-all" onclick="printVariants('all')" data-i18n="btn_pdf_var_all">🖨️ Все варианты подряд</button>
+            <button class="btn-sm" onclick="resetAll()" data-i18n="btn_new">＋ Новый</button>
+          </div>
+        </div>
+        <div class="sheet-label" id="lbl-q" data-i18n="lbl_questions">Задания</div>
+        <div id="sheet-questions" class="sheet-part cursor"></div>
+        <div id="answers-block" class="hidden">
+          <div class="sheet-label" id="lbl-a" data-i18n="lbl_answers">Лист ответов</div>
+          <div id="sheet-answers" class="sheet-part sheet-answers"></div>
+        </div>
+        <div id="variants-print"></div>
+      </div>
+    </div>
+    <div id="view-pricing" class="hidden">
+      <div class="nav-tabs"><button onclick="showView('app')" data-i18n="back_gen">← К генератору</button></div>
+      <div class="card">
+        <div class="pricing-hero">
+          <h2 data-i18n="price_title">💎 Тарифы</h2>
+          <p data-i18n="price_sub">Выберите план для генерации тренажёров по программе ГОСО РК</p>
+          <div class="pricing-demo" id="pricing-demo-badge" data-i18n="price_demo_badge">🎁 Демо-режим: оплата симулируется</div>
+        </div>
+        <div class="plans">
+          <div class="plan" id="plan-card-free">
+            <h3>Free</h3>
+            <div class="plan-price">0 ₸<small data-i18n="price_per_mo">/мес</small></div>
+            <p data-i18n="plan_free">5 генераций / месяц</p>
+            <ul>
+              <li data-i18n="feat_goso">Программа ГОСО РК</li>
+              <li data-i18n="feat_lang">RU / KZ / EN</li>
+              <li data-i18n="feat_hist">История тренажёров</li>
+              <li class="off" data-i18n="feat_unlim">Безлимит</li>
+            </ul>
+            <button class="b-cur" id="p-free" data-i18n="plan_cur">Текущий</button>
+          </div>
+          <div class="plan feat" id="plan-card-pro">
+            <span class="plan-badge demo" data-i18n="plan_demo_tag">DEMO</span>
+            <h3>Pro</h3>
+            <div class="plan-price">4 990 ₸<small data-i18n="price_per_mo">/мес</small></div>
+            <p data-i18n="plan_pro">Безлимит генераций</p>
+            <ul>
+              <li data-i18n="feat_goso">Программа ГОСО РК</li>
+              <li data-i18n="feat_unlim">Безлимит генераций</li>
+              <li data-i18n="feat_ocr">OCR учебника</li>
+              <li data-i18n="feat_priority">Приоритет AI</li>
+            </ul>
+            <button class="b-fill" id="p-pro" onclick="openPay('pro')" data-i18n="plan_buy_pro">Перейти на Pro</button>
+          </div>
+          <div class="plan" id="plan-card-school">
+            <h3 data-i18n="plan_school_t">Школа</h3>
+            <div class="plan-price" data-i18n="price_school_val">По запросу</div>
+            <p data-i18n="plan_school_d">Для школ и методобъединений</p>
+            <ul>
+              <li data-i18n="feat_team">Команда учителей</li>
+              <li data-i18n="feat_unlim">Безлимит</li>
+              <li data-i18n="feat_support">Поддержка</li>
+              <li data-i18n="feat_brand">Бренд школы</li>
+            </ul>
+            <button class="b-out" id="p-school" onclick="openPay('school')" data-i18n="plan_buy_school">Связаться</button>
+          </div>
+        </div>
+        <p class="plan-note" data-i18n="price_demo_note">В демо-версии кнопка «Оплатить» мгновенно активирует безлимит — для презентации на хакатоне.</p>
+        <div class="pricing-compare">
+          <table>
+            <thead><tr><th data-i18n="cmp_feat">Возможность</th><th>Free</th><th>Pro</th><th data-i18n="plan_school_t">Школа</th></tr></thead>
+            <tbody>
+              <tr><td data-i18n="cmp_gen">Генераций / мес</td><td>5</td><td>∞</td><td>∞</td></tr>
+              <tr><td data-i18n="cmp_sectors">Секторы классов</td><td>✓</td><td>✓</td><td>✓</td></tr>
+              <tr><td data-i18n="cmp_ocr">OCR</td><td>✓</td><td>✓</td><td>✓</td></tr>
+              <tr><td data-i18n="cmp_demo">Демо-оплата</td><td>—</td><td>✓</td><td>✓</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div id="view-history" class="hidden">
+      <div class="nav-tabs"><button onclick="showView('app')" data-i18n="back_gen">← К генератору</button></div>
+      <div class="card"><h2 data-i18n="hist_title">📜 История</h2><div id="hist-list"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="pay-modal">
+  <div class="modal pay-modal">
+    <h3 id="pay-title">Pro</h3>
+    <div class="demo-strip" id="pay-demo-strip" data-i18n="pay_demo_strip">🎁 Демо: нажмите «Оплатить» — и Pro активируется сразу, без карты.</div>
+    <p id="pay-desc" data-i18n="pay_desc">Демо-оплата для хакатона. После подтверждения — безлимит генераций.</p>
+    <button class="btn-main" id="pay-confirm" data-i18n="pay_btn">Оплатить (демо)</button>
+    <button class="btn-sm" style="width:100%;margin-top:8px;border:none;color:var(--mut)" onclick="closePay()" data-i18n="pay_cancel">Отмена</button>
+  </div>
+</div>
+<script src="/subject_program.js"></script>
+<script>
+const I18N={
+ru:{steps:["Класс","Предмет","Раздел","Тема","Параметры"],auth_sub:"Ваш AI-ассистент на уроке",auth_lead:"Создавайте. Печатайте. Проводите урок.",stat_lbl_classes:"классов",stat_lbl_subjects:"предметов",stat_lbl_sectors:"сектора класса",stat_lbl_langs:"языка интерфейса",how_title:"Как это работает",how_s1_t:"Выберите класс и предмет",how_s1_d:"1–11 класс, казахский и русский сектор, все предметы по программе",how_s2_t:"Настройте тренажёр",how_s2_d:"Тип работы, сложность, варианты, OCR и голосовой ввод",how_s3_t:"Печатайте или копируйте",how_s3_d:"Готовый лист заданий и ответов — в PDF одним кликом",site_rights:"© 2026 Tórt. Все права защищены.",site_note:"AlemPlus Hackathon 2026 · для учителей Казахстана",auth_login:"Вход",auth_reg:"Регистрация",ph_name:"Ваше имя",ph_email:"Email",ph_pass:"Пароль",btn_login:"Войти",btn_register:"Создать аккаунт",auth_foot:"AlemPlus Hackathon 2026",admin_reset:"🗑 Сброс всех аккаунтов (демо)",menu_gen:"🧮 Генератор",menu_hist:"📜 История",menu_price:"💎 Тарифы",menu_out:"🚪 Выйти",btn_home:"На главную",theme_light:"Светлая тема",theme_dark:"Тёмная тема",theme_a11y:"Для слабовидящих",s1_title:"Шаг 1. Выберите класс",s1_hint:"Все задания соответствуют программе ГОСО РК",sector_label:"Язык обучения класса",sector_kz:"🇰🇿 Казахский класс",sector_ru:"🇷🇺 Русский класс",sector_kz_hint:"Казахский язык (с 5 кл. — лит. отдельно); русский язык и литература — вместе",sector_ru_hint:"Казахский язык и литература — вместе; русский язык и русская литература — отдельно",sector_kz_short:"каз. класс",sector_ru_short:"рус. класс",s2_title:"Шаг 2. Выберите предмет",s3_title:"Шаг 3. Выберите раздел",s4_title:"Шаг 4. Выберите тему",s5_title:"Шаг 5. Тип работы",back:"← Назад",ocr_label:"📷 OCR: учебник или фото",ocr_ph:"https://okulyk.kz/… или ссылка на фото",ocr_hint:"Ссылка okulyk.kz, PDF, JPG/PNG или файл с компьютера",ocr_btn:"Распознать",type_label:"Тип работы:",lbl_count:"Количество",lbl_diff:"Сложность",lbl_var:"Вариантов",diff_easy:"Лёгкий",diff_mid:"Средний",diff_hard:"Сложный",diff_up:"На повышение",tog_ans:"📋 Лист ответов",tog_diff:"📊 Дифференцированный",lbl_extra:"Дополнительно",extra_ph:"Пожелания учителя…",mic_label:"🎤 Голосовой ввод",mic_btn:"🎤 Записать",gen_btn:"⚡ Сгенерировать",res_title:"📄 Готовый тренажёр",btn_copy:"📋 Копировать",btn_pdf_all:"🖨️ PDF всё",btn_pdf_q:"🖨️ PDF задания",btn_pdf_a:"🖨️ PDF ответы",btn_pdf_var_each:"🖨️ Каждый вариант на листе",btn_pdf_var_all:"🖨️ Все варианты подряд",btn_edit:"↻ Изменить",btn_new:"＋ Новый",lbl_questions:"Задания",lbl_answers:"Лист ответов",back_gen:"← К генератору",price_title:"💎 Тарифы",plan_free:"5 генераций / месяц",plan_pro:"Безлимит",plan_cur:"Текущий",plan_school_t:"Школа",plan_school_d:"Для школы",plan_buy_pro:"Оформить Pro",plan_buy_school:"Для школы",hist_title:"📜 История",pay_desc:"Демо-оплата для хакатона. После подтверждения — безлимит генераций.",pay_btn:"Оплатить (демо)",pay_cancel:"Отмена",grp1:"Начальная школа",grp2:"5-6 классы",grp3:"7-11 классы",cls:" класс",sub_hint:" — выберите предмет",unlimited:" безлимит",usage_m:" в этом месяце",types:[["📝","Самостоятельная работа","10–15 мин"],["📄","Контрольная работа","Проверка знаний"],["🎯","Тренажёр","Отработка навыков"],["📋","Мини-тест","Быстрая проверка"],["🗣️","Коллоквиум","Устный опрос"],["🏠","Домашнее задание","Закрепление"]],def_sec:"Основные темы программы",def_top:["Тема по выбору","Повторение","Смешанные задания","Подготовка к СО"],loading:"Загрузка…",no_hist:"Пока нет тренажёров",copied:"Скопировано!",gen_wait:"⏳ Генерация…",err_conn:"Ошибка соединения",err_email:"Email уже зарегистрирован",err_not_found:"Пользователь не зарегистрирован",err_login:"Неверный пароль",reset_ok:"Все аккаунты удалены",reset_key:"Ключ сброса: tort2026",reset_confirm:"Удалить ВСЕ аккаунты и историю?",limit_title:"Лимит исчерпан",limit_desc:"5 в месяц. Оформите Pro.",plan_ok:"Тариф активирован",price_sub:"Выберите план для генерации тренажёров по программе ГОСО РК",price_demo_badge:"🎁 Демо-режим: оплата симулируется",price_per_mo:"/мес",price_school_val:"По запросу",plan_demo_tag:"DEMO",feat_goso:"Программа ГОСО РК",feat_lang:"RU / KZ / EN",feat_hist:"История тренажёров",feat_unlim:"Безлимит генераций",feat_ocr:"OCR учебника",feat_priority:"Приоритет AI",feat_team:"Команда учителей",feat_support:"Поддержка",feat_brand:"Бренд школы",price_demo_note:"В демо-версии кнопка «Оплатить» мгновенно активирует безлимит — для презентации на хакатоне.",cmp_feat:"Возможность",cmp_gen:"Генераций / мес",cmp_sectors:"Секторы классов",cmp_ocr:"OCR",cmp_demo:"Демо-оплата",pay_demo_strip:"🎁 Демо: нажмите «Оплатить» — и Pro активируется сразу, без карты."},
+kz:{steps:["Сынып","Пән","Бөлім","Тақырып","Параметрлер"],auth_sub:"Сабақтағы AI-көмекшіңіз",auth_lead:"Жасаңыз. Басып шығарыңыз. Сабақ өткізіңіз.",stat_lbl_classes:"сынып",stat_lbl_subjects:"пән",stat_lbl_sectors:"сынып секторы",stat_lbl_langs:"интерфейс тілі",how_title:"Қалай жұмыс істейді",how_s1_t:"Сынып пен пәнді таңдаңыз",how_s1_d:"1–11 сынып, қазақ және орыс секторы, бағдарлама бойынша барлық пәндер",how_s2_t:"Жаттығуды баптаңыз",how_s2_d:"Жұмыс түрі, қиындық, нұсқалар, OCR және дауыс",how_s3_t:"Басып шығарыңыз немесе көшіріңіз",how_s3_d:"Дайын тапсырма және жауап парағы — PDF бір батырмамен",site_rights:"© 2026 Tórt. Барлық құқықтар қорғалған.",site_note:"AlemPlus Hackathon 2026 · Қазақстан мұғалімдеріне",auth_login:"Кіру",auth_reg:"Тіркелу",ph_name:"Атыңыз",ph_email:"Email",ph_pass:"Құпия сөз",btn_login:"Кіру",btn_register:"Тіркелу",auth_foot:"AlemPlus Hackathon 2026",admin_reset:"🗑 Барлық аккаунттарды өшіру",menu_gen:"🧮 Генератор",menu_hist:"📜 Тарих",menu_price:"💎 Тарифтер",menu_out:"🚪 Шығу",btn_home:"Басты бет",theme_light:"Жарық тақырып",theme_dark:"Қараңғы тақырып",theme_a11y:"Әлсіз көру үшін",s1_title:"1-қадам. Сыныпты таңдаңыз",s1_hint:"Барлық тапсырмалар ҚР БЖБ бағдарламасына сәйкес",sector_label:"Сыныптың оқу тілі",sector_kz:"🇰🇿 Қазақ сыныбы",sector_ru:"🇷🇺 Орыс сыныбы",sector_kz_hint:"Қазақ тілі (5-сыныптан — әдебиет бөлек); орыс тілі мен әдебиет — бірге",sector_ru_hint:"Қазақ тілі мен әдебиет — бірге; орыс тілі мен әдебиет — бөлек",sector_kz_short:"қаз. сынып",sector_ru_short:"орыс сынып",s2_title:"2-қадам. Пәнді таңдаңыз",s3_title:"3-қадам. Бөлімді таңдаңыз",s4_title:"4-қадам. Тақырыпты таңдаңыз",s5_title:"5-қадам. Жұмыс түрі",back:"← Артқа",ocr_label:"📷 OCR: оқулық немесе фото",ocr_ph:"https://okulyk.kz/…",ocr_hint:"okulyk.kz сілтемесі, PDF, JPG/PNG немесе файл",ocr_btn:"Тану",type_label:"Жұмыс түрі:",lbl_count:"Саны",lbl_diff:"Қиындығы",lbl_var:"Нұсқалар",diff_easy:"Жеңіл",diff_mid:"Орта",diff_hard:"Қиын",diff_up:"Күрделі",tog_ans:"📋 Жауап парағы",tog_diff:"📊 Дифф.",lbl_extra:"Қосымша",extra_ph:"Тілектер…",mic_label:"🎤 Дауыс енгізу",mic_btn:"🎤 Жазу",gen_btn:"⚡ Генерациялау",res_title:"📄 Дайын жаттығу",btn_copy:"📋 Көшіру",btn_pdf_all:"🖨️ PDF барлығы",btn_pdf_q:"🖨️ PDF тапсырма",btn_pdf_a:"🖨️ PDF жауап",btn_pdf_var_each:"🖨️ Әр нұсқа жеке парақта",btn_pdf_var_all:"🖨️ Барлық нұсқалар қатар",btn_edit:"↻ Өзгерту",btn_new:"＋ Жаңа",lbl_questions:"Тапсырмалар",lbl_answers:"Жауап парағы",back_gen:"← Генераторға",price_title:"💎 Тарифтер",plan_free:"5 / ай",plan_pro:"Шексіз",plan_cur:"Ағымдағы",plan_school_t:"Мектеп",plan_school_d:"Мектепке",plan_buy_pro:"Перейти на Pro",plan_buy_school:"Мектеп",hist_title:"📜 Тарих",pay_desc:"Демо төлем",pay_btn:"Төлеу",pay_cancel:"Болдырмау",grp1:"Бастауыш мектеп",grp2:"5-6 сынып",grp3:"7-11 сынып",cls:" сынып",sub_hint:" — пәнді таңдаңыз",unlimited:" шексіз",usage_m:" осы айда",types:[["📝","Өзіндік жұмыс","10–15 мин"],["📄","Бақылау жұмысы","Білімді тексеру"],["🎯","Жаттығу","Дағдыларды бекіту"],["📋","Мини-тест","Жылдам тексеру"],["🗣️","Коллоквиум","Ауызша сұхбат"],["🏠","Үй тапсырмасы","Бекіту"]],def_sec:"Негізгі тақырыптар",def_top:["Тақырып таңдау","Қайталау","Аралас","СО дайындық"],loading:"Жүктелуде…",no_hist:"Тарих жоқ",copied:"Көшірілді!",gen_wait:"⏳ Генерация…",err_conn:"Қосылу қатесі",err_email:"Email бар",err_not_found:"Пайдаланушы тіркелмеген",err_login:"Қате құпия сөз",reset_ok:"Барлығы өшірілді",reset_key:"Кілт: tort2026",reset_confirm:"Барлық аккаунттарды өшіру?",limit_title:"Лимит",limit_desc:"5/ай. Pro алу.",plan_ok:"Тариф белсенді",price_sub:"БЖБ бағдарламасы бойынша жаттығулар жоспарын таңдаңыз",price_demo_badge:"🎁 Демо: төлем симуляциясы",price_per_mo:"/ай",price_school_val:"Сұраныс бойынша",plan_demo_tag:"DEMO",feat_goso:"ҚР БЖБ бағдарламасы",feat_lang:"RU / KZ / EN",feat_hist:"Жаттығулар тарихы",feat_unlim:"Шектеусіз генерация",feat_ocr:"OCR оқулық",feat_priority:"AI басымдығы",feat_team:"Мұғалімдер командасы",feat_support:"Қолдау",feat_brand:"Мектеп бренді",price_demo_note:"Демо нұсқада «Төлеу» — лезде шектеусіз режим (хакатон).",cmp_feat:"Мүмкіндік",cmp_gen:"Генерация / ай",cmp_sectors:"Сынып секторлары",cmp_ocr:"OCR",cmp_demo:"Демо-төlem",pay_demo_strip:"🎁 Демо: «Төлеу» — Pro лезде, картасыз."},
+en:{steps:["Grade","Subject","Section","Topic","Settings"],auth_sub:"Your AI assistant in the classroom",auth_lead:"Create. Print. Teach.",stat_lbl_classes:"grades",stat_lbl_subjects:"subjects",stat_lbl_sectors:"class sectors",stat_lbl_langs:"UI languages",how_title:"How it works",how_s1_t:"Pick grade and subject",how_s1_d:"Grades 1–11, Kazakh and Russian sectors, full curriculum",how_s2_t:"Configure the worksheet",how_s2_d:"Work type, difficulty, variants, OCR and voice input",how_s3_t:"Print or copy",how_s3_d:"Ready tasks and answer key — PDF in one click",site_rights:"© 2026 Tórt. All rights reserved.",site_note:"AlemPlus Hackathon 2026 · for teachers in Kazakhstan",auth_login:"Login",auth_reg:"Register",ph_name:"Your name",ph_email:"Email",ph_pass:"Password",btn_login:"Login",btn_register:"Create account",auth_foot:"AlemPlus Hackathon 2026",admin_reset:"🗑 Reset all accounts (demo)",menu_gen:"🧮 Generator",menu_hist:"📜 History",menu_price:"💎 Plans",menu_out:"🚪 Logout",btn_home:"Home",theme_light:"Light theme",theme_dark:"Dark theme",theme_a11y:"Accessibility mode",s1_title:"Step 1. Select grade",s1_hint:"All tasks align with the Kazakhstan SES curriculum",sector_label:"Class instruction language",sector_kz:"🇰🇿 Kazakh-medium class",sector_ru:"🇷🇺 Russian-medium class",sector_kz_hint:"Kazakh lang (+ lit from grade 5); Russian lang & lit combined",sector_ru_hint:"Kazakh combined; Russian lang & lit separate",sector_kz_short:"Kazakh class",sector_ru_short:"Russian class",s2_title:"Step 2. Select subject",s3_title:"Step 3. Select section",s4_title:"Step 4. Select topic",s5_title:"Step 5. Work type",back:"← Back",ocr_label:"📷 OCR: textbook or photo",ocr_ph:"https://okulyk.kz/…",ocr_hint:"okulyk.kz link, PDF, JPG/PNG, or file upload",ocr_btn:"Recognize",type_label:"Work type:",lbl_count:"Count",lbl_diff:"Difficulty",lbl_var:"Variants",diff_easy:"Easy",diff_mid:"Medium",diff_hard:"Hard",diff_up:"Advanced",tog_ans:"📋 Answer key",tog_diff:"📊 Differentiated",lbl_extra:"Extra notes",extra_ph:"Teacher notes…",mic_label:"🎤 Voice input",mic_btn:"🎤 Record",gen_btn:"⚡ Generate",res_title:"📄 Worksheet ready",btn_copy:"📋 Copy",btn_pdf_all:"🖨️ PDF all",btn_pdf_q:"🖨️ PDF tasks",btn_pdf_a:"🖨️ PDF answers",btn_pdf_var_each:"🖨️ Each variant on a page",btn_pdf_var_all:"🖨️ All variants in a row",btn_edit:"↻ Edit",btn_new:"＋ New",lbl_questions:"Tasks",lbl_answers:"Answer key",back_gen:"← To generator",price_title:"💎 Plans",plan_free:"5 / month",plan_pro:"Unlimited",plan_cur:"Current",plan_school_t:"School",plan_school_d:"For schools",plan_buy_pro:"Get Pro",plan_buy_school:"School plan",hist_title:"📜 History",pay_desc:"Demo payment",pay_btn:"Pay",pay_cancel:"Cancel",grp1:"Primary school",grp2:"Grades 5-6",grp3:"Grades 7-11",cls:" grade",sub_hint:" — select subject",unlimited:" unlimited",usage_m:" this month",types:[["📝","Independent work","10–15 min"],["📄","Assessment","Knowledge check"],["🎯","Practice drill","Skill building"],["📋","Mini-test","Quick check"],["🗣️","Colloquium","Oral exam"],["🏠","Homework","Reinforcement"]],def_sec:"Main topics",def_top:["Custom topic","Review","Mixed tasks","Summative prep"],loading:"Loading…",no_hist:"No worksheets yet",copied:"Copied!",gen_wait:"⏳ Generating…",err_conn:"Connection error",err_email:"Email already registered",err_not_found:"User is not registered",err_login:"Wrong password",reset_ok:"All accounts deleted",reset_key:"Reset key: tort2026",reset_confirm:"Delete ALL accounts and history?",limit_title:"Limit reached",limit_desc:"5/month. Get Pro.",plan_ok:"Plan activated"}
+};
+const SUBJECTS_BY_CLASS={"1":["Естествознание","Цифровая грамотность","Казахский язык и литература","Математика","Познание мира","Букварь. Обучение грамоте. Литературное чтение","Физическая культура","Художественный труд","Музыка"],"2":["Английский язык","Естествознание","Цифровая грамотность","Казахский язык и литература","Математика","Познание мира","Букварь. Обучение грамоте. Литературное чтение","Русский язык","Физическая культура","Художественный труд","Музыка"],"3":["Английский язык","Естествознание","Цифровая грамотность","Казахский язык и литература","Математика","Познание мира","Букварь. Обучение грамоте. Литературное чтение","Русский язык","Физическая культура","Художественный труд","Музыка"],"4":["Английский язык","Естествознание","Цифровая грамотность","Казахский язык и литература","Математика","Познание мира","Букварь. Обучение грамоте. Литературное чтение","Русский язык","Физическая культура","Художественный труд","Музыка"],"5":["Английский язык","Всемирная история","Глобальные компетенции","Естествознание","История Казахстана","Цифровая грамотность","Казахский язык и литература","Математика","Русский язык","Русская литература","Физическая культура","Художественный труд"],"6":["Английский язык","Всемирная история","Глобальные компетенции","Естествознание","История Казахстана","Цифровая грамотность","Казахский язык и литература","Математика","Русский язык","Русская литература","Физическая культура","Художественный труд","Музыка"],"7":["Английский язык","Биология","Всемирная история","География","Геометрия","Глобальные компетенции","История Казахстана","Цифровая грамотность","Казахский язык и литература","Алгебра","Русский язык","Русская литература","Физика","Физическая культура","Химия","Художественный труд"],"8":["Английский язык","Биология","Всемирная история","География","Геометрия","Глобальные компетенции","История Казахстана","Цифровая грамотность","Казахский язык и литература","Алгебра","Русский язык","Русская литература","Физика","Физическая культура","Химия","Художественный труд"],"9":["Английский язык","Биология","Всемирная история","География","Геометрия","Глобальные компетенции","История Казахстана","Цифровая грамотность","Казахский язык и литература","Алгебра","Основы права","Русский язык","Русская литература","Физика","Физическая культура","Химия","Художественный труд"],"10":["Английский язык","Биология","Всемирная история","География","Геометрия","Глобальные компетенции","История Казахстана","Цифровая грамотность","Казахский язык и литература","Алгебра","Основы права","Русский язык","Русская литература","Физика","Физическая культура","Химия"],"11":["Английский язык","Биология","Всемирная история","География","Геометрия","Глобальные компетенции","История Казахстана","Цифровая грамотность","Казахский язык и литература","Алгебра","Основы права","Русский язык","Русская литература","Физика","Физическая культура","Химия"]};
+const SUBJECT_ICONS={"Математика":"🔢","Алгебра":"📐","Геометрия":"📏","Физика":"⚛️","Химия":"🧪","Биология":"🌿","Русский язык":"📖","Русский язык и литература":"📕","Казахский язык":"📚","Казахская литература":"📜","Казахский язык и литература":"📚","Английский язык":"🇬🇧","История Казахстана":"🏛️","Всемирная история":"📜","География":"🌍","Цифровая грамотность":"💻","Естествознание":"🔬","Познание мира":"🌱","Русская литература":"📕","Основы права":"⚖️","Физическая культура":"🏃","Художественный труд":"🎨","Музыка":"🎵","Глобальные компетенции":"🌐","Букварь. Обучение грамоте. Литературное чтение":"📗"};
+const SUBJ_L={"Естествознание":["Естествознание","Жаратылыстану","Natural Science"],"Цифровая грамотность":["Цифровая грамотность","Цифрлық сауаттылық","Digital Literacy"],"Казахский язык и литература":["Казахский язык и литература","Қазақ тілі және әдебиеті","Kazakh Language and Literature"],"Казахский язык":["Казахский язык","Қазақ тілі","Kazakh Language"],"Казахская литература":["Казахская литература","Қазақ әдебиеті","Kazakh Literature"],"Русский язык и литература":["Русский язык и литература","Орыс тілі және әдебиет","Russian Language and Literature"],"Математика":["Математика","Математика","Mathematics"],"Познание мира":["Познание мира","Дүниені тану","World Discovery"],"Букварь. Обучение грамоте. Литературное чтение":["Букварь. Обучение грамоте. Литературное чтение","Әліппе. Оқуға үйрету. Оқу","Primer. Literacy. Reading"],"Физическая культура":["Физическая культура","Дене шынықтыру","Physical Education"],"Художественный труд":["Художественный труд","Көркем еңбек","Arts and Crafts"],"Музыка":["Музыка","Музыка","Music"],"Английский язык":["Английский язык","Ағылшын тілі","English"],"Русский язык":["Русский язык","Орыс тілі","Russian"],"Всемирная история":["Всемирная история","Дүниежүзі тарихы","World History"],"Глобальные компетенции":["Глобальные компетенции","Жаһандық құзыреттілік","Global Competencies"],"История Казахстана":["История Казахстана","Қазақстан тарихы","History of Kazakhstan"],"Русская литература":["Русская литература","Орыс әдебиеті","Russian Literature"],"Биология":["Биология","Биология","Biology"],"География":["География","География","Geography"],"Геометрия":["Геометрия","Геометрия","Geometry"],"Алгебра":["Алгебра","Алгебра","Algebra"],"Физика":["Физика","Физика","Physics"],"Химия":["Химия","Химия","Chemistry"],"Основы права":["Основы права","Құқық негіздері","Fundamentals of Law"]};
+const FALL_L={};
+const SECS_L={"Числа до 20":["Числа до 20","20-ға дейінгі сандар","Numbers up to 20"],"Сложение и вычитание":["Сложение и вычитание","Қосу және азайту","Addition and Subtraction"],"Геометрия":["Геометрия","Геометрия","Geometry"],"Числа до 100":["Числа до 100","100-ге дейінгі сандар","Numbers up to 100"],"Умножение":["Умножение","Көбейту","Multiplication"],"Умножение и деление":["Умножение и деление","Көбейту және бөлу","Multiplication and Division"],"Числа до 1000":["Числа до 1000","1000-ға дейінгі сандар","Numbers up to 1000"],"Задачи":["Задачи","Есептер","Word Problems"],"Многозначные":["Многозначные","Көпразрядты сандар","Multi-digit Numbers"],"Дроби":["Дроби","Бөлшектер","Fractions"],"Движение":["Движение","Қозғалыс","Motion"],"Натуральные":["Натуральные","Натурал сандар","Natural Numbers"],"Десятичные":["Десятичные","Ондық бөлшектер","Decimals"],"Проценты":["Проценты","Пайыздар","Percentages"],"Делимость":["Делимость","Бөлінгіштік","Divisibility"],"Пропорции":["Пропорции","Пропорциялар","Proportions"],"Рациональные":["Рациональные","Рационал сандар","Rational Numbers"],"Буквенные":["Буквенные","Әріптік","Algebraic Expressions"],"Уравнения":["Уравнения","Теңдеулер","Equations"],"Координаты":["Координаты","Координаттар","Coordinates"],"Выражения":["Выражения","Өрнектер","Expressions"],"Многочлены":["Многочлены","Көпмүшелер","Polynomials"],"Формулы":["Формулы","Формулалар","Formulas"],"Функции":["Функции","Функциялар","Functions"],"Понятия":["Понятия","Ұғымдар","Basic Concepts"],"Треугольники":["Треугольники","Үшбұрыштар","Triangles"],"Параллельность":["Параллельность","Параллельдік","Parallel Lines"],"Корни":["Корни","Түбірлер","Roots"],"Квадратные":["Квадратные","Квадрат","Quadratic Equations"],"Неравенства":["Неравенства","Теңсіздіктер","Inequalities"],"Четырёхугольники":["Четырёхугольники","Төртбұрыштар","Quadrilaterals"],"Площади":["Площади","Аудандар","Areas"],"Подобие":["Подобие","Ұқсастық","Similarity"],"Парабола":["Парабола","Парабола","Parabola"],"Прогрессии":["Прогрессии","Прогрессиялар","Progressions"],"Статистика":["Статистика","Статистика","Statistics"],"Векторы":["Векторы","Векторлар","Vectors"],"Окружность":["Окружность","Шеңбер","Circle"],"Тригонометрия":["Тригонометрия","Тригонометрия","Trigonometry"],"Степени":["Степени","Дәрежелер","Powers"],"Производная":["Производная","Туынды","Derivative"],"Стереометрия":["Стереометрия","Стереометрия","Solid Geometry"],"Многогранники":["Многогранники","Көпжақтар","Polyhedra"],"Логарифмы":["Логарифмы","Логарифмдер","Logarithms"],"Интеграл":["Интеграл","Интеграл","Integral"],"Вероятность":["Вероятность","Ықтималдық","Probability"],"Тела":["Тела","Денелер","Solids"],"Объёмы":["Объёмы","Көлемдер","Volumes"]};
+const TOPS_L={"Счёт":["Счёт","Есептеу","Counting"],"Состав числа":["Состав числа","Санның құрамы","Number Composition"],"Числовая прямая":["Числовая прямая","Сандық сызық","Number Line"],"В пределах 10":["В пределах 10","10-ға дейін","Within 10"],"В пределах 20":["В пределах 20","20-ға дейін","Within 20"],"Разряды":["Разряды","Разрядтар","Place Value"],"Сравнение":["Сравнение","Салыстыру","Comparison"],"Столбиком":["Столбиком","Бағана бойынша","Column Method"],"Смысл":["Смысл","Мағынасы","Concept"],"×2, ×3":["×2, ×3","×2, ×3","×2, ×3"],"Периметр":["Периметр","Периметр","Perimeter"],"Длина":["Длина","Ұзындық","Length"],"Таблица":["Таблица","Кесте","Times Table"],"Внетабличное":["Внетабличное","Кестеден тыс","Non-table Division"],"Остаток":["Остаток","Қалдық","Remainder"],"Цена":["Цена","Баға","Price"],"Несколько действий":["Несколько действий","Бірнеше әрекет","Multi-step"],"Площадь":["Площадь","Аудан","Area"],"Запись":["Запись","Жазу","Notation"],"× двузначное":["× двузначное","Екі таңбалы көбейту","× Two-digit"],"÷ однозначное":["÷ однозначное","Бір таңбалыға бөлу","÷ One-digit"],"Доли":["Доли","Бөліктер","Parts"],"Простые дроби":["Простые дроби","Қарапайым бөлшектер","Simple Fractions"],"Скорость":["Скорость","Жылдамдық","Speed"],"Углы":["Углы","Бұрыштар","Angles"],"Действия":["Действия","Әрекеттер","Operations"],"НОД НОК":["НОД НОК","ЕБТ/ЕКТ","GCD LCM"],"Смешанные":["Смешанные","Аралас","Mixed"],"Округление":["Округление","Дөңгелектеу","Rounding"],"От числа":["От числа","Саннан","Percent of Number"],"Число по %":["Число по %","Пайыз бойынша сан","Number from %"],"Работа":["Работа","Жұмыс","Work Problems"],"Объём":["Объём","Көлем","Volume"],"Признаки":["Признаки","Белгілер","Divisibility Rules"],"Отношение":["Отношение","Қатынас","Ratio"],"Масштаб":["Масштаб","Масштаб","Scale"],"Модуль":["Модуль","Модуль","Absolute Value"],"Скобки":["Скобки","Жақша","Brackets"],"Подобные":["Подобные","Ұқсас мүшелер","Like Terms"],"Линейные":["Линейные","Сызықтық","Linear"],"Плоскость":["Плоскость","Жазықтық","Plane"],"Симметрия":["Симметрия","Симметрия","Symmetry"],"Степень":["Степень","Дәреже","Exponent"],"±":["±","±","±"],"×":["×","×","×"],"Квадраты":["Квадраты","Квадраттар","Squares"],"Разность":["Разность","Айырма","Difference"],"Системы":["Системы","Жүйелер","Systems"],"Линейная":["Линейная","Сызықтық","Linear Function"],"Прямые":["Прямые","Түзулер","Lines"],"Равенство":["Равенство","Теңдік","Congruence"],"Равнобедр.":["Равнобедр.","Тең бүйірлі","Isosceles"],"Сокращение":["Сокращение","Қысқарту","Simplification"],"Свойства":["Свойства","Қасиеттер","Properties"],"Формула":["Формула","Формула","Formula"],"Виета":["Виета","Виет","Vieta"],"Параллелограмм":["Параллелограмм","Параллелограмм","Parallelogram"],"Трапеция":["Трапеция","Трапеция","Trapezoid"],"Фигуры":["Фигуры","Фигуралар","Shapes"],"Пифагор":["Пифагор","Пифагор","Pythagoras"],"График":["График","График","Graph"],"Арифм.":["Арифм.","Арифм.","Arithmetic"],"Геом.":["Геом.","Геом.","Geometric"],"Среднее":["Среднее","Орташа","Mean"],"Мода":["Мода","Мода","Mode"],"Касательная":["Касательная","Жанама","Tangent"],"sin cos":["sin cos","sin cos","sin cos"],"Теоремы":["Теоремы","Теоремалар","Theorems"],"Показатель":["Показатель","Көрсеткіш","Exponential"],"Иррацион.":["Иррацион.","Иррацион.","Irrational"],"Определение":["Определение","Анықтама","Definition"],"Правила":["Правила","Ережелер","Rules"],"∥":["∥","∥","Parallel"],"⊥":["⊥","⊥","Perpendicular"],"Призма":["Призма","Призма","Prism"],"Пирамида":["Пирамида","Пирамида","Pyramid"],"Первообразная":["Первообразная","Бастапқы функция","Antiderivative"],"Комбинаторика":["Комбинаторика","Комбинаторика","Combinatorics"],"События":["События","Оқиғалар","Events"],"Цилиндр":["Цилиндр","Цилиндр","Cylinder"],"Конус":["Конус","Конус","Cone"],"Шар":["Шар","Шар","Sphere"],"Тела вращения":["Тела вращения","Айналу денелері","Solids of Revolution"],"Отрезки":["Отрезки","Кесінділер","Segments"]};
+const LI={ru:0,kz:1,en:2};
+const LANG_SUBJECT_PIN={
+  "Английский язык":"en",
+  "Казахский язык и литература":"kz",
+  "Казахский язык":"kz",
+  "Казахская литература":"kz",
+  "Русский язык":"ru",
+  "Русский язык и литература":"ru",
+  "Русская литература":"ru"
+};
+const CURRICULUM={"1":{subjects:{"Математика":{"Числа до 20":["Счёт","Состав числа","Числовая прямая"],"Сложение и вычитание":["В пределах 10","В пределах 20","Задачи"],"Геометрия":["Фигуры","Отрезки"]}},price_sub:"Plans for worksheet generation aligned with Kazakhstan SES",price_demo_badge:"🎁 Demo: payment is simulated",price_per_mo:"/mo",price_school_val:"Contact us",plan_demo_tag:"DEMO",feat_goso:"SES curriculum",feat_lang:"RU / KZ / EN",feat_hist:"Worksheet history",feat_unlim:"Unlimited generations",feat_ocr:"Textbook OCR",feat_priority:"AI priority",feat_team:"Teacher team",feat_support:"Support",feat_brand:"School branding",price_demo_note:"In demo mode, Pay instantly unlocks unlimited access — for hackathon demos.",cmp_feat:"Feature",cmp_gen:"Generations / mo",cmp_sectors:"Class sectors",cmp_ocr:"OCR",cmp_demo:"Demo billing",pay_demo_strip:"🎁 Demo: click Pay — Pro activates instantly, no card."},"2":{subjects:{"Математика":{"Числа до 100":["Разряды","Сравнение"],"Сложение и вычитание":["Столбиком","Задачи"],"Умножение":["Смысл","×2, ×3"],"Геометрия":["Периметр","Длина"]}}},"3":{subjects:{"Математика":{"Умножение и деление":["Таблица","Внетабличное","Остаток"],"Числа до 1000":["Разряды","Столбиком"],"Задачи":["Цена","Несколько действий"],"Геометрия":["Площадь","Периметр"]}}},"4":{subjects:{"Математика":{"Многозначные":["Запись","Столбиком"],"Умножение и деление":["× двузначное","÷ однозначное","Столбиком"],"Дроби":["Доли","Простые дроби"],"Движение":["Скорость"],"Геометрия":["Площадь","Углы"]}}},"5":{subjects:{"Математика":{"Натуральные":["Действия","НОД НОК"],"Дроби":["Сравнение","Действия","Смешанные"],"Десятичные":["Действия","Округление"],"Проценты":["От числа","Число по %"],"Задачи":["Движение","Работа"],"Геометрия":["Треугольники","Площадь","Объём"]}}},"6":{subjects:{"Математика":{"Делимость":["Признаки","НОД НОК"],"Дроби":["Действия"],"Пропорции":["Отношение","Масштаб"],"Проценты":["Задачи"],"Рациональные":["Координаты","Модуль","Действия"],"Буквенные":["Скобки","Подобные"],"Уравнения":["Линейные","Неравенства"],"Координаты":["Плоскость","Симметрия"]}}},"7":{subjects:{"Алгебра":{"Выражения":["Буквенные","Степень"],"Многочлены":["±","×"],"Формулы":["Квадраты","Разность"],"Уравнения":["Линейные","Системы"],"Функции":["Линейная"]},"Геометрия":{"Понятия":["Прямые","Углы"],"Треугольники":["Равенство","Равнобедр."],"Параллельность":["Признаки"]}}},"8":{subjects:{"Алгебра":{"Дроби":["Сокращение","Действия"],"Корни":["Свойства"],"Квадратные":["Формула","Виета"],"Неравенства":["Линейные","Системы"]},"Геометрия":{"Четырёхугольники":["Параллелограмм","Трапеция"],"Площади":["Фигуры","Пифагор"],"Подобие":["Треугольники"]}}},"9":{subjects:{"Алгебра":{"Парабола":["График","Свойства"],"Неравенства":["Квадратные","Системы"],"Прогрессии":["Арифм.","Геом."],"Статистика":["Среднее","Мода"]},"Геометрия":{"Векторы":["Действия","Координаты"],"Окружность":["Углы","Касательная"],"Тригонометрия":["sin cos","Теоремы"]}}},"10":{subjects:{"Алгебра":{"Тригонометрия":["Функции","Уравнения"],"Степени":["Показатель","Иррацион."],"Производная":["Определение","Правила"]},"Геометрия":{"Стереометрия":["∥","⊥"],"Многогранники":["Призма","Пирамида"]}}},"11":{subjects:{"Алгебра":{"Логарифмы":["Свойства","Уравнения"],"Интеграл":["Первообразная","Площадь"],"Вероятность":["Комбинаторика","События"]},"Геометрия":{"Тела":["Цилиндр","Конус","Шар"],"Объёмы":["Призма","Тела вращения"]}}}};
+const GROUPS=[{k:"grp1",c:["1","2","3","4"]},{k:"grp2",c:["5","6"]},{k:"grp3",c:["7","8","9","10","11"]}];
+const ANSWER_MARKERS=["═════════ ЛИСТ ОТВЕТОВ ═════════","ЛИСТ ОТВЕТОВ","═════════ ОТВЕТЫ ═════════","ОТВЕТЫ:","═════════ ЖАУАП ПАРАҒЫ ═════════","ЖАУАП ПАРАҒЫ","═════════ ЖАУАПТАР ═════════","ЖАУАПТАР:"];
+let ME=null,AUTH_MODE='login',S={class:null,subject:null,section:null,topic:null,type:null,typeIdx:0,lang:"ru",sector:"kz",ocrText:""},APP_CFG={demo_billing:false,admin_reset:false},answersScrolled=false,CURRENT_THEME='light';
+function syncHeaderOffset(){
+  const top=document.getElementById('app-top');
+  const app=document.getElementById('screen-app');
+  const headH=top&&app&&!app.classList.contains('hidden')?top.offsetHeight:0;
+  document.documentElement.style.setProperty('--util-offset','0px');
+  document.documentElement.style.setProperty('--header-offset',headH+'px');
+}
+function setTheme(theme){
+  CURRENT_THEME=theme;
+  document.documentElement.setAttribute('data-theme',theme);
+  localStorage.setItem('tort-theme',theme);
+  document.querySelectorAll('.theme-btn').forEach(b=>b.classList.toggle('on',b.dataset.theme===theme));
+}
+function initTheme(){setTheme(localStorage.getItem('tort-theme')||'light');}
+
+function t(k){return(I18N[S.lang]||I18N.ru)[k]||I18N.ru[k]||k;}
+function syncSectorUi(){
+  document.querySelectorAll('.sector-btn').forEach(b=>b.classList.toggle('on',b.dataset.sector===S.sector));
+  const hint=t(S.sector==='kz'?'sector_kz_hint':'sector_ru_hint');
+  ['sector-hint','sector-hint-2'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=hint;});
+}
+function applyI18n(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const v=t(el.getAttribute('data-i18n'));if(v)el.textContent=v;});
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{const v=t(el.getAttribute('data-i18n-ph'));if(v)el.placeholder=v;});
+  document.querySelectorAll('[data-i18n-title]').forEach(el=>{const v=t(el.getAttribute('data-i18n-title'));if(v)el.title=v;});
+  document.getElementById('au-btn').textContent=AUTH_MODE==='reg'?t('btn_register'):t('btn_login');
+  document.documentElement.lang=S.lang==='kz'?'kk':S.lang;
+  syncSectorUi();
+  renderSteps();renderClasses();renderTypeGrid();refreshUser();refreshPickGrids();
+}
+function labelLang(subjectKey){return(subjectKey&&LANG_SUBJECT_PIN[subjectKey])||S.lang;}
+function uiLang(){return S.lang;}
+function contentLang(subject){if(subject&&LANG_SUBJECT_PIN[subject])return LANG_SUBJECT_PIN[subject];return S.sector==='kz'?'kz':'ru';}
+function curriculumLang(){return contentLang(S.subject);}
+function lblAt(tbl,key,lang){const r=tbl[key];if(!r)return null;return r[LI[lang]??0]||r[0];}
+function lblCurriculum(tbl,key){return lblAt(tbl,key,curriculumLang())||key;}
+function workTypeName(){
+  const types=(I18N[contentLang(S.subject)]||I18N.ru).types;
+  const idx=S.typeIdx==null||S.typeIdx<0?0:S.typeIdx;
+  return types[idx]?.[1]||S.type||'';
+}
+function clsSuffix(){return(I18N[curriculumLang()]||I18N.ru).cls;}
+function lblSubj(k){
+  const ui=uiLang();
+  if(ui!=='ru'&&SUBJ_L[k]&&SUBJ_L[k][LI[ui]])return SUBJ_L[k][LI[ui]]||SUBJ_L[k][0];
+  return lblAt(SUBJ_L,k,labelLang(k))||k;
+}
+function lblSec(k){return lblCurriculum(SECS_L,k)||lblCurriculum(PROG_SECS_L,k);}
+function lblTop(k){return lblCurriculum(TOPS_L,k)||lblCurriculum(PROG_TOPS_L,k);}
+function getSubjectData(c,s){
+  const byClass=CURRICULUM[c]?.subjects?.[s];
+  if(byClass)return byClass;
+  if(typeof SUBJECT_PROGRAM!=='undefined'){
+    if(s==='Русский язык и литература'){
+      const lang=SUBJECT_PROGRAM['Русский язык']||{};
+      const lit=SUBJECT_PROGRAM['Русская литература']||{};
+      return Object.assign({},lang,lit);
+    }
+    const kzAll=SUBJECT_PROGRAM['Казахский язык и литература'];
+    if(kzAll){
+      if(s==='Казахский язык'){
+        return {'Фонетика':kzAll['Фонетика'],'Сөзжасам':kzAll['Сөзжасам'],'Сөйлем':kzAll['Сөйлем']};
+      }
+      if(s==='Казахская литература'){
+        return {'Әдебиет':kzAll['Әдебиет']};
+      }
+    }
+    if(SUBJECT_PROGRAM[s])return SUBJECT_PROGRAM[s];
+  }
+  return typeof GENERIC_PROGRAM!=='undefined'?GENERIC_PROGRAM:{};
+}
+function subjectsForClass(classNum,sector){
+  const c=String(classNum);
+  const n=parseInt(c,10)||0;
+  const base=SUBJECTS_BY_CLASS[c]||[];
+  if(sector==='kz'){
+    const out=[];
+    let ruPending=false;
+    base.forEach(s=>{
+      if(s==='Казахский язык и литература'){
+        out.push('Казахский язык');
+        if(n>=5)out.push('Казахская литература');
+      }else if(s==='Русский язык'){
+        ruPending=true;
+      }else if(s==='Русская литература'){
+        out.push('Русский язык и литература');
+        ruPending=false;
+      }else if(s!=='Русский язык и литература'){
+        if(ruPending){out.push('Русский язык');ruPending=false;}
+        out.push(s);
+      }
+    });
+    if(ruPending)out.push('Русский язык');
+    return out;
+  }
+  const out=[];
+  base.forEach(s=>{
+    if(s==='Казахский язык и литература')out.push(s);
+    else if(s==='Русский язык и литература'){
+      out.push('Русский язык');
+      if(n>=5)out.push('Русская литература');
+    }else if(s!=='Казахский язык'&&s!=='Казахская литература')out.push(s);
+  });
+  return out;
+}
+function setSector(sec){
+  S.sector=sec;
+  localStorage.setItem('tort-sector',sec);
+  syncSectorUi();
+  S.subject=S.section=S.topic=null;
+  if(S.class)renderSubjectGrid(false);
+  renderTypeGrid();
+  refreshPickGrids();
+}
+function sectorShort(){return t(S.sector==='kz'?'sector_kz_short':'sector_ru_short');}
+function refreshPickGrids(){
+  if(!document.getElementById('card-subject').classList.contains('hidden')&&S.class)renderSubjectGrid(false);
+  if(!document.getElementById('card-section').classList.contains('hidden')&&S.subject)renderSectionGrid(false);
+  if(!document.getElementById('card-topic').classList.contains('hidden')&&S.section)renderTopicGrid(false);
+  if(!document.getElementById('card-type').classList.contains('hidden')&&S.topic)updateTypeHint();
+}
+function stripLatex(s){
+  if(!s)return s;
+  return s
+    .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g,'$1/$2')
+    .replace(/\\sqrt\{([^{}]+)\}/g,'√$1')
+    .replace(/\\\((.+?)\\\)/gs,'$1')
+    .replace(/\\\[(.+?)\\\]/gs,'$1')
+    .replace(/\$([^$]+?)\$/g,'$1')
+    .replace(/\\(?:text|mathrm|mathbf|mathit)\{([^{}]*)\}/g,'$1')
+    .replace(/\\times/g,'×').replace(/\\cdot/g,'·').replace(/\\div/g,':')
+    .replace(/\\leq/g,'≤').replace(/\\geq/g,'≥').replace(/\\neq/g,'≠')
+    .replace(/\\[a-zA-Z]+\{([^{}]*)\}/g,'$1')
+    .replace(/\\[a-zA-Z]+/g,'')
+    .replace(/\\([(){}])/g,'$1');
+}
+function clean(x){const m=x.match(/===ТРЕНАЖЁР===([\s\S]*?)===КОНЕЦ===/);const body=m?m[1].trim():x.replace('===ТРЕНАЖЁР===','').replace('===КОНЕЦ===','').trim();return stripLatex(body);}
+function splitSheet(text){let q=text,a='';for(const m of ANSWER_MARKERS){const i=text.indexOf(m);if(i!==-1){q=text.slice(0,i).trim();a=text.slice(i).trim();break;}}return{questions:q,answers:a};}
+function splitVariants(text){
+  const re=/(?:^|\n)(ВАРИАНТ\s+\d+|Variant\s+\d+|Нұсқа\s+\d+)/gim;
+  const matches=[];let m;
+  while((m=re.exec(text))!==null)matches.push(m.index);
+  if(matches.length<2)return null;
+  const parts=[];
+  for(let i=0;i<matches.length;i++)parts.push(text.slice(matches[i],matches[i+1]??text.length).trim());
+  return parts;
+}
+function updateVariantButtons(questions){
+  const n=parseInt(document.getElementById('variants').value,10)||1;
+  const detected=splitVariants(questions);
+  const show=n>1||(detected&&detected.length>1);
+  document.getElementById('btn-var-each').classList.toggle('hidden',!show);
+  document.getElementById('btn-var-all').classList.toggle('hidden',!show);
+}
+function renderSheet(text,streaming){
+  const{questions,answers}=splitSheet(text);
+  const qEl=document.getElementById('sheet-questions'),aEl=document.getElementById('sheet-answers'),ab=document.getElementById('answers-block');
+  qEl.textContent=questions;
+  if(streaming){qEl.classList.toggle('cursor',!answers);aEl.classList.toggle('cursor',!!answers);}else{qEl.classList.remove('cursor');aEl.classList.remove('cursor');}
+  if(answers){ab.classList.remove('hidden');aEl.textContent=answers;if(streaming&&!answersScrolled){answersScrolled=true;ab.scrollIntoView({behavior:'smooth',block:'nearest'});}}else{ab.classList.add('hidden');aEl.textContent='';}
+  updateVariantButtons(questions);
+}
+function clearPrintMode(){
+  document.body.classList.remove('print-all','print-questions-only','print-answers-only','print-variants-mode','print-variant-each','print-variant-all');
+  const vp=document.getElementById('variants-print');vp.innerHTML='';vp.style.display='none';
+}
+function printPart(part){
+  clearPrintMode();
+  const q=document.getElementById('sheet-questions'),ab=document.getElementById('answers-block'),lq=document.getElementById('lbl-q'),la=document.getElementById('lbl-a');
+  q.classList.remove('no-print');ab.classList.remove('no-print');lq.classList.remove('no-print');la.classList.remove('no-print');
+  if(part==='questions'){ab.classList.add('no-print');la.classList.add('no-print');document.body.classList.add('print-questions-only');}
+  else if(part==='answers'){q.classList.add('no-print');lq.classList.add('no-print');document.body.classList.add('print-answers-only');}
+  else document.body.classList.add('print-all');
+  const cleanup=()=>{clearPrintMode();q.classList.remove('no-print');ab.classList.remove('no-print');lq.classList.remove('no-print');la.classList.remove('no-print');window.removeEventListener('afterprint',cleanup);};
+  window.addEventListener('afterprint',cleanup);
+  window.print();
+}
+function printVariants(mode){
+  const questions=document.getElementById('sheet-questions').textContent;
+  const variants=splitVariants(questions);
+  if(!variants||variants.length<2)return;
+  clearPrintMode();
+  const wrap=document.getElementById('variants-print');
+  wrap.innerHTML='';
+  variants.forEach(v=>{const block=document.createElement('div');block.className='variant-block';const pre=document.createElement('pre');pre.className='sheet-part variant-sheet';pre.textContent=v;block.appendChild(pre);wrap.appendChild(block);});
+  wrap.style.display='block';
+  document.body.classList.add('print-variants-mode',mode==='each'?'print-variant-each':'print-variant-all');
+  const cleanup=()=>{clearPrintMode();window.removeEventListener('afterprint',cleanup);};
+  window.addEventListener('afterprint',cleanup);
+  window.print();
+}
+async function adminReset(){if(!APP_CFG.admin_reset)return alert('Disabled');if(!confirm(t('reset_confirm')))return;const key=prompt('Admin key:');try{const r=await fetch('/api/admin-reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})});const d=await r.json();alert(d.message||d.error||'OK');}catch(e){alert('Error');}}
+function applyFeatureFlags(){if(!APP_CFG.admin_reset){const el=document.querySelector('.admin-link');if(el)el.remove();}if(!APP_CFG.demo_billing){document.querySelectorAll('[onclick*="openPay"]').forEach(b=>{b.disabled=true;b.textContent='—';});}}
+function switchAuth(m){AUTH_MODE=m;document.getElementById('tab-login').classList.toggle('on',m==='login');document.getElementById('tab-reg').classList.toggle('on',m==='reg');document.getElementById('au-name').style.display=m==='reg'?'block':'none';document.getElementById('auth-err').textContent='';applyI18n();}
+function authErrorMessage(msg){
+  if(!msg)return '';
+  if(/уже зарегистрирован|already registered|Email бар/i.test(msg))return t('err_email');
+  if(/не зарегистрирован|тіркелмеген|not registered/i.test(msg))return t('err_not_found');
+  if(/Неверный пароль|Қате құпия|Wrong password/i.test(msg))return t('err_login');
+  return msg;
+}
+async function doAuth(){const btn=document.getElementById('au-btn'),err=document.getElementById('auth-err');const email=document.getElementById('au-email').value.trim(),password=document.getElementById('au-pass').value,name=document.getElementById('au-name').value.trim();err.textContent='';btn.disabled=true;try{const url=AUTH_MODE==='reg'?'/api/register':'/api/login';const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,name})});const data=await res.json();if(data.error){err.textContent=authErrorMessage(data.error);}else{ME=data.user;enterApp();}}catch(e){err.textContent=t('err_conn');}btn.disabled=false;applyI18n();}
+async function logout(){await fetch('/api/logout',{method:'POST'});ME=null;location.reload();}
+function enterApp(){document.getElementById('screen-auth').classList.add('hidden');document.getElementById('screen-app').classList.remove('hidden');syncHeaderOffset();applyI18n();refreshUser();renderClasses();renderTypeGrid();renderSteps();showView('app');}
+function refreshUser(){if(!ME)return;document.getElementById('av').textContent=(ME.name||'U')[0].toUpperCase();document.getElementById('menu-email').textContent=ME.email;const b=document.getElementById('plan-badge');b.textContent=ME.plan;b.className='badge-plan'+(ME.plan!=='free'?' pro':'');const u=document.getElementById('usage');u.innerHTML=ME.limit===null?('<b>∞</b>'+t('unlimited')):('<b>'+ME.usage+'/'+ME.limit+'</b>'+t('usage_m'));}
+function showView(v){
+  ['app','pricing','history'].forEach(x=>document.getElementById('view-'+x).classList.toggle('hidden',x!==v));
+  const tools=document.getElementById('header-tools');
+  if(tools)tools.classList.toggle('hidden',v!=='app');
+  document.getElementById('menu').classList.remove('show');
+  if(v==='history')loadHistory();
+  if(v==='pricing')markCurrentPlan();
+  syncHeaderOffset();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function goHome(){showView('app');goStep(1);}
+function toggleMenu(){document.getElementById('menu').classList.toggle('show');}
+function setLang(l){
+  S.lang=l;
+  localStorage.setItem('tort-lang',l);
+  document.querySelectorAll('.flag-btn').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
+  applyI18n();
+}
+function renderSteps(){const names=I18N[S.lang].steps,cur=currentStep(),w=document.getElementById('steps');w.innerHTML='';names.forEach((n,i)=>{const st=i+1,p=document.createElement('div');p.className='pill'+(st===cur?' active':st<cur?' done':'');p.textContent=st+'. '+n;if(st<cur)p.onclick=()=>goStep(st);w.appendChild(p);});}
+function currentStep(){if(!document.getElementById('card-result').classList.contains('hidden'))return 5;const m=[['card-type',5],['card-topic',4],['card-section',3],['card-subject',2],['card-class',1]];for(const[id,n]of m)if(!document.getElementById(id).classList.contains('hidden'))return n;return 1;}
+function hideAllCards(){['card-class','card-subject','card-section','card-topic','card-type','card-result'].forEach(id=>document.getElementById(id).classList.add('hidden'));}
+function goStep(n){hideAllCards();document.getElementById({1:'card-class',2:'card-subject',3:'card-section',4:'card-topic',5:'card-type'}[n]).classList.remove('hidden');renderSteps();if(n>=2&&S.class)renderSubjectGrid(false);if(n>=3&&S.subject)renderSectionGrid(false);if(n>=4&&S.section)renderTopicGrid(false);if(n>=5&&S.topic)updateTypeHint();window.scrollTo({top:0,behavior:'smooth'});}
+function renderClasses(){const w=document.getElementById('class-groups');w.innerHTML='';GROUPS.forEach(g=>{const ti=document.createElement('div');ti.className='grp-label';ti.textContent=t(g.k);w.appendChild(ti);const gr=document.createElement('div');gr.className='grid cols';g.c.forEach(c=>{const o=document.createElement('div');o.className='opt';o.innerHTML='<span class="ic">🎓</span><span class="lbl">'+c+t('cls')+'</span>';o.onclick=()=>pickClass(c);gr.appendChild(o);});w.appendChild(gr);});}
+function renderSubjectGrid(navigate){
+  if(!S.class)return;
+  document.getElementById('subject-hint').textContent=S.class+t('cls')+' · '+sectorShort()+' · '+t('sub_hint');
+  const gr=document.getElementById('subject-grid');gr.innerHTML='';
+  subjectsForClass(S.class,S.sector).forEach(s=>{
+    const o=document.createElement('div');o.className='opt'+(S.subject===s?' sel':'');
+    o.innerHTML='<span class="ic">'+(SUBJECT_ICONS[s]||'📚')+'</span><span class="lbl">'+lblSubj(s)+'</span>';
+    o.onclick=()=>pickSubject(s);gr.appendChild(o);
+  });
+  if(navigate!==false)goStep(2);
+}
+function pickClass(c){S.class=c;S.subject=S.section=S.topic=null;renderSubjectGrid();}
+function renderSectionGrid(navigate){
+  if(!S.subject)return;
+  document.getElementById('section-hint').textContent=S.class+t('cls')+' · '+lblSubj(S.subject);
+  const gr=document.getElementById('section-grid');gr.innerHTML='';
+  Object.keys(getSubjectData(S.class,S.subject)).forEach(sec=>{
+    const o=document.createElement('div');o.className='opt'+(S.section===sec?' sel':'');
+    o.innerHTML='<span class="ic">📂</span><span class="lbl">'+lblSec(sec)+'</span>';
+    o.onclick=()=>pickSection(sec);gr.appendChild(o);
+  });
+  if(navigate!==false)goStep(3);
+}
+function pickSubject(s){S.subject=s;S.section=S.topic=null;renderSectionGrid();}
+function renderTopicGrid(navigate){
+  if(!S.section)return;
+  const data=getSubjectData(S.class,S.subject);const tops=data[S.section]||[];
+  document.getElementById('topic-hint').textContent=lblSec(S.section);
+  const gr=document.getElementById('topic-grid');gr.innerHTML='';
+  tops.forEach(tp=>{
+    const o=document.createElement('div');o.className='opt'+(S.topic===tp?' sel':'');
+    o.innerHTML='<span class="ic">▸</span><span class="lbl">'+lblTop(tp)+'</span>';
+    o.onclick=()=>pickTopic(tp);gr.appendChild(o);
+  });
+  if(navigate!==false)goStep(4);
+}
+function pickSection(sec){S.section=sec;S.topic=null;renderTopicGrid();}
+function updateTypeHint(){
+  if(!S.class||!S.subject||!S.section||!S.topic)return;
+  const outLang=curriculumLang();
+  document.getElementById('type-hint').textContent=S.class+clsSuffix()+' · '+(lblAt(SUBJ_L,S.subject,outLang)||S.subject)+' · '+lblSec(S.section)+' · '+lblTop(S.topic);
+}
+function curriculumTypes(){
+  if(S.subject)return(I18N[contentLang(S.subject)]||I18N.ru).types;
+  return t('types');
+}
+function renderTypeGrid(){
+  const gr=document.getElementById('type-grid');if(!gr)return;
+  const types=curriculumTypes();
+  if(S.typeIdx==null||S.typeIdx<0||S.typeIdx>=types.length)S.typeIdx=0;
+  gr.innerHTML='';
+  types.forEach((tp,i)=>{
+    const o=document.createElement('div');o.className='opt'+(S.typeIdx===i?' sel':'');
+    o.innerHTML='<span class="ic">'+tp[0]+'</span><span><span class="lbl">'+tp[1]+'</span><span class="s">'+tp[2]+'</span></span>';
+    o.onclick=()=>{document.querySelectorAll('#type-grid .opt').forEach(x=>x.classList.remove('sel'));o.classList.add('sel');S.typeIdx=i;S.type=tp[1];};
+    gr.appendChild(o);
+  });
+  S.type=types[S.typeIdx][1];
+}
+function pickTopic(tp){
+  S.topic=tp;
+  updateTypeHint();
+  renderTypeGrid();
+  goStep(5);
+}
+async function runOCR(){
+  const url=document.getElementById('ocr-url').value.trim(),out=document.getElementById('ocr-result');
+  if(!url){out.style.color='#d93636';out.textContent='URL?';return;}
+  out.style.color='var(--mut)';out.textContent='…';
+  try{const res=await fetch('/api/ocr',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image_url:url})});
+    const data=await res.json();if(data.error)throw new Error(data.error);
+    S.ocrText=data.text||'';out.style.color='var(--ok)';out.textContent=S.ocrText?'✅ OK':'—';
+  }catch(e){out.style.color='#d93636';out.textContent=e.message;}
+}
+async function runOCRFile(input){
+  const file=input.files&&input.files[0],out=document.getElementById('ocr-result');
+  if(!file)return;
+  out.style.color='var(--mut)';out.textContent='…';
+  const b64=await new Promise(r=>{const fr=new FileReader();fr.onloadend=()=>r(fr.result);fr.readAsDataURL(file);});
+  try{const res=await fetch('/api/ocr',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image_data:b64})});
+    const data=await res.json();if(data.error)throw new Error(data.error);
+    S.ocrText=data.text||'';out.style.color='var(--ok)';out.textContent=S.ocrText?'✅ OK':'—';
+    document.getElementById('ocr-url').value='';
+  }catch(e){out.style.color='#d93636';out.textContent=e.message;}
+  input.value='';
+}
+let mediaRec=null,chunks=[],recording=false;
+async function toggleMic(){
+  const btn=document.getElementById('mic-btn'),st=document.getElementById('mic-status');
+  if(!recording){
+    try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      mediaRec=new MediaRecorder(stream);chunks=[];
+      mediaRec.ondataavailable=e=>chunks.push(e.data);
+      mediaRec.onstop=async()=>{
+        const blob=new Blob(chunks,{type:'audio/webm'});
+        const b64=await new Promise(r=>{const fr=new FileReader();fr.onloadend=()=>r(fr.result);fr.readAsDataURL(blob);});
+        try{const res=await fetch('/api/transcribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:b64,filename:'speech.webm'})});
+          const data=await res.json();const ta=document.getElementById('extra');ta.value=(ta.value?ta.value+' ':'')+(data.text||'');
+        }catch(e){}
+        stream.getTracks().forEach(t=>t.stop());
+      };
+      mediaRec.start();recording=true;btn.classList.add('rec');
+    }catch(e){}
+  }else{mediaRec.stop();recording=false;btn.classList.remove('rec');}
+}
+function buildPrompt(){
+  const count=document.getElementById('count').value,diff=document.getElementById('difficulty').value,variants=document.getElementById('variants').value;
+  const answers=document.getElementById('t-answers').classList.contains('on'),extra=document.getElementById('extra').value.trim();
+  const outLang=contentLang(S.subject);
+  const langName={ru:'русский',kz:'қазақша',en:'English'}[outLang];
+  const subj=lblAt(SUBJ_L,S.subject,outLang)||S.subject;
+  const sec=lblSec(S.section),top=lblTop(S.topic);
+  const diffMap={
+    ru:{'лёгкий':'Лёгкий','средний':'Средний','сложный':'Сложный','на повышение сложности':'На повышение'},
+    kz:{'лёгкий':'Жеңіл','средний':'Орта','сложный':'Қиын','на повышение сложности':'Күрделі'},
+    en:{'лёгкий':'Easy','средний':'Medium','сложный':'Hard','на повышение сложности':'Advanced'}
+  };
+  const diffText=(diffMap[outLang]||diffMap.ru)[diff]||diff;
+  let p='';
+  if(outLang==='kz')p+='CRITICAL: Output language is Kazakh (qazaqsha). Write ALL task text ONLY in Kazakh. Do NOT use Russian.\n\n';
+  else if(outLang==='en')p+='CRITICAL: Output language is English. Write ALL task text ONLY in English.\n\n';
+  p+='=== WORKSHEET GENERATION REQUEST ===\n';
+  p+='STRICT SCOPE — generate tasks ONLY for this curriculum path:\n';
+  p+='  Grade (class): '+S.class+'\n';
+  p+='  Instruction language (class sector): '+(S.sector==='kz'?'Kazakh-medium school':'Russian-medium school')+'\n';
+  p+='  Subject: '+subj+' [curriculum id: '+S.subject+']\n';
+  p+='  Section (unit): '+sec+' [curriculum id: '+S.section+']\n';
+  p+='  Topic: '+top+' [curriculum id: '+S.topic+']\n';
+  p+='Work type: '+workTypeName()+'\n';
+  p+='Number of tasks: '+count+'\n';
+  p+='Difficulty: '+diffText+'\n';
+  p+='Variants: '+variants+'\n';
+  p+='Output language: '+langName+' — write ALL instructions, task text, headers, and labels ONLY in this language\n';
+  p+='Answer key: '+(answers?'yes':'no')+'\n';
+  if(extra)p+='Teacher notes: '+extra+'\n';
+  if(S.ocrText)p+='Textbook OCR reference: "'+S.ocrText+'"\n';
+  if(answers){
+    const ansLine=outLang==='kz'?'═════════ ЖАУАП ПАРАҒЫ ═════════':outLang==='en'?'========= ANSWER KEY =========':'═════════ ЛИСТ ОТВЕТОВ ═════════';
+    p+='After all tasks write exactly on its own line: '+ansLine+'\n';
+  }
+  if(parseInt(variants,10)>1){
+    const varHint=outLang==='kz'?'НҰСҚА 1, НҰСҚА 2':outLang==='en'?'Variant 1, Variant 2':'ВАРИАНТ 1, ВАРИАНТ 2';
+    p+='Label each variant on its own line: '+varHint+'\n';
+  }
+  p+='\nFORMATTING: Plain text for printing. NO LaTeX — no \\(...\\), $...$, \\frac. Variables: P, Q, x. Fractions: 1/5. Ratios: 1 : 5.\n';
+  p+='\nIMPORTANT: All tasks must match the subject, section, and topic above. Do not include unrelated material.\n';
+  return p;
+}
+async function generate(){
+  const btn=document.getElementById('genBtn');btn.disabled=true;btn.textContent=t('gen_wait');
+  hideAllCards();document.getElementById('card-result').classList.remove('hidden');renderSteps();syncHeaderOffset();
+  const qEl=document.getElementById('sheet-questions');qEl.textContent='';qEl.classList.add('cursor');
+  document.getElementById('answers-block').classList.add('hidden');
+  document.getElementById('sheet-answers').textContent='';
+  document.getElementById('btn-var-each').classList.add('hidden');
+  document.getElementById('btn-var-all').classList.add('hidden');
+  answersScrolled=false;
+  let full='';const outLang=contentLang(S.subject);const title=lblTop(S.topic)+' — '+(lblAt(SUBJ_L,S.subject,outLang)||S.subject)+' — '+S.class+clsSuffix();
+  try{
+    const res=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({prompt:buildPrompt(),lang:outLang,title:title,meta:{class:S.class,sector:S.sector,subject:S.subject,section:S.section,topic:S.topic,contentLang:outLang}})});
+    if(res.status===402){qEl.classList.remove('cursor');btn.disabled=false;btn.textContent=t('gen_btn');openLimitModal();return;}
+    if(res.status===401){location.reload();return;}
+    const reader=res.body.getReader(),dec=new TextDecoder();
+    while(true){const{done,value}=await reader.read();if(done)break;full+=dec.decode(value,{stream:true});renderSheet(clean(full),true);}
+  }catch(e){qEl.textContent=e.message;}
+  renderSheet(clean(full)||'—',false);btn.disabled=false;btn.textContent=t('gen_btn');
+  const r=await fetch('/api/me',{method:'POST'});const d=await r.json();if(d.user){ME=d.user;refreshUser();}
+}
+function copySheet(){
+  const q=document.getElementById('sheet-questions').textContent,a=document.getElementById('sheet-answers').textContent;
+  navigator.clipboard.writeText(q+(a?'\n\n'+a:'')).then(()=>alert(t('copied')));
+}
+function resetAll(){
+  S={class:null,subject:null,section:null,topic:null,type:null,typeIdx:0,lang:S.lang,sector:S.sector,ocrText:""};
+  document.getElementById('extra').value='';document.getElementById('ocr-url').value='';
+  document.getElementById('ocr-result').textContent='';showView('app');goStep(1);
+}
+function openLimitModal(){
+  if(!APP_CFG.demo_billing){alert(t('limit_title')+'\n'+t('limit_desc'));return;}
+  document.getElementById('pay-title').textContent=t('limit_title');
+  document.getElementById('pay-desc').textContent=t('limit_desc');
+  document.getElementById('pay-confirm').onclick=()=>doUpgrade('pro');
+  document.getElementById('pay-modal').classList.add('show');
+}
+function openPay(plan){
+  if(!APP_CFG.demo_billing){alert(t('limit_title')+'\n'+t('limit_desc'));return;}
+  document.getElementById('pay-title').textContent=plan==='school'?t('plan_school_t'):'Pro';
+  document.getElementById('pay-desc').textContent=plan==='school'?t('plan_school_d'):t('pay_desc');
+  document.getElementById('pay-confirm').onclick=()=>doUpgrade(plan);
+  document.getElementById('pay-modal').classList.add('show');
+}
+function closePay(){document.getElementById('pay-modal').classList.remove('show');}
+async function doUpgrade(plan){
+  const btn=document.getElementById('pay-confirm');btn.disabled=true;
+  try{const res=await fetch('/api/upgrade',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan})});
+    const data=await res.json();if(!res.ok){alert(data.error||'Error');return;}
+    if(data.user){ME=data.user;refreshUser();markCurrentPlan();}closePay();alert(t('plan_ok')+': '+plan);showView('app');
+  }catch(e){}
+  btn.disabled=false;
+}
+function markCurrentPlan(){
+  const plan=ME?ME.plan:'free';
+  ['free','pro','school'].forEach(p=>{
+    const card=document.getElementById('plan-card-'+p);
+    if(card)card.classList.toggle('feat',p==='pro'&&plan==='free'||p===plan);
+  });
+  const f=document.getElementById('p-free'),pro=document.getElementById('p-pro'),sch=document.getElementById('p-school');
+  if(f){f.textContent=plan==='free'?t('plan_cur'):t('plan_free');f.className=plan==='free'?'b-cur':'b-out';f.disabled=plan==='free';}
+  if(pro){pro.textContent=plan==='pro'?t('plan_cur'):t('plan_buy_pro');pro.className=plan==='pro'?'b-cur':'b-fill';pro.disabled=plan==='pro';}
+  if(sch){sch.textContent=plan==='school'?t('plan_cur'):t('plan_buy_school');sch.className=plan==='school'?'b-cur':'b-out';sch.disabled=plan==='school';}
+  const badge=document.getElementById('pricing-demo-badge');
+  if(badge)badge.style.display=APP_CFG.demo_billing?'inline-flex':'none';
+  const strip=document.getElementById('pay-demo-strip');
+  if(strip)strip.style.display=APP_CFG.demo_billing?'block':'none';
+}
+async function loadHistory(){
+  const list=document.getElementById('hist-list');list.textContent=t('loading');
+  try{const res=await fetch('/api/history',{method:'POST'});const data=await res.json();
+    if(!data.items||!data.items.length){list.textContent=t('no_hist');return;}
+    list.innerHTML='';data.items.forEach(it=>{
+      const d=document.createElement('div');d.className='hist-item';
+      d.innerHTML='<div><b>'+it.title+'</b><br><small>'+it.date+'</small></div><span>→</span>';
+      d.onclick=()=>openWorksheet(it.id);list.appendChild(d);
+    });
+  }catch(e){list.textContent='Error';}
+}
+async function openWorksheet(id){
+  try{const res=await fetch('/api/worksheet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+    const data=await res.json();if(data.worksheet){
+      showView('app');hideAllCards();document.getElementById('card-result').classList.remove('hidden');
+      renderSheet(clean(data.worksheet.content));renderSteps();
+    }
+  }catch(e){}
+}
+(async function(){
+  initTheme();
+  const savedLang=localStorage.getItem('tort-lang');
+  if(savedLang&&I18N[savedLang])S.lang=savedLang;
+  const savedSector=localStorage.getItem('tort-sector');
+  if(savedSector==='kz'||savedSector==='ru')S.sector=savedSector;
+  document.querySelectorAll('.flag-btn').forEach(b=>b.classList.toggle('on',b.dataset.l===S.lang));
+  applyI18n();
+  try{const cfg=await fetch('/api/config');if(cfg.ok){APP_CFG=await cfg.json();applyFeatureFlags();}}catch(e){}
+  try{const res=await fetch('/api/me',{method:'POST'});const data=await res.json();if(data.user){ME=data.user;enterApp();}}
+  catch(e){}
+  document.getElementById('au-pass').addEventListener('keydown',e=>{if(e.key==='Enter')doAuth();});
+  syncHeaderOffset();
+  window.addEventListener('resize',syncHeaderOffset);
+})();
+document.addEventListener('click',e=>{if(!e.target.closest('.acct'))document.getElementById('menu').classList.remove('show');});
+</script>
+</body>
+</html>

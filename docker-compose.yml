@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tort
+      POSTGRES_PASSWORD: tort
+      POSTGRES_DB: tort
+    volumes:
+      - tort_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tort -d tort"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: tort
+      PGPASSWORD: tort
+      PGDATABASE: tort
+      DEV_MODE: "0"
+      COOKIE_SECURE: "0"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  tort_pg_data:

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dockerize</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; line-height: 1.5; color: #1a1a1a; background: #f6f8fa; }
+    body { max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.5rem; }
+    form { display: grid; gap: 0.75rem; background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 1rem; }
+    label { display: grid; gap: 0.25rem; font-weight: 600; }
+    input, button { font: inherit; padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid #d0d7de; }
+    button { cursor: pointer; background: #0969da; color: #fff; border-color: #0969da; }
+    pre { background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 1rem; overflow: auto; }
+  </style>
+</head>
+<body>
+  <h1>dockerize — веб-сервер на Go</h1>
+  <p>Отправьте данные формой (POST) или через query-параметр <code>?name=...</code> на <code>/api/hello</code>.</p>
+
+  <form method="post" action="/api/echo">
+    <label>
+      Имя
+      <input name="name" placeholder="Айгуль" required>
+    </label>
+    <label>
+      Сообщение
+      <input name="message" placeholder="Привет из контейнера">
+    </label>
+    <button type="submit">Отправить</button>
+  </form>
+
+  <h2>Пример ответа API</h2>
+  <pre id="sample">GET /api/hello?name=Go</pre>
+  <script>
+    fetch('/api/hello?name=Go')
+      .then((r) => r.json())
+      .then((data) => { document.getElementById('sample').textContent = JSON.stringify(data, null, 2); })
+      .catch(() => {});
+  </script>
+</body>
+</html>
